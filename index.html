@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1f6b55">
+    <meta name="description" content="University QR code-based student attendance management portal.">
+    <title>Campus Attendance | University Portal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <section class="auth-layout">
+        <aside class="intro-panel">
+            <a class="wordmark" href="./index.html" aria-label="Campus Attendance home"><span class="mark">Q</span> Campus<span>Attendance</span></a>
+            <div class="intro-copy">
+                <p class="eyebrow">UNIVERSITY ATTENDANCE, SIMPLIFIED</p>
+                <h1>Every class.<br><em>Counted.</em></h1>
+                <p class="intro-description">A clear, reliable way to keep track of class participation across campus.</p>
+            </div>
+            <p class="intro-foot">QR Code-Based Student Attendance Management System</p>
+        </aside>
+        <main class="auth-panel">
+            <div class="panel-heading">
+                <p class="eyebrow">CAMPUS PORTAL</p>
+                <h2>Welcome to campus</h2>
+                <p>Choose your account type to view its sign-in screen.</p>
+            </div>
+            <div class="tabs" role="tablist" aria-label="Account type">
+                <button class="tab is-active" type="button" role="tab" aria-selected="true" data-auth-tab="student">Student</button>
+                <button class="tab" type="button" role="tab" aria-selected="false" data-auth-tab="lecturer">Lecturer</button>
+                <button class="tab" type="button" role="tab" aria-selected="false" data-auth-tab="administrator">Administrator</button>
+            </div>
+            <section class="auth-content" data-auth-panel="student">
+                <form class="form-stack" data-auth-form="student-login">
+                    <label>Matriculation number<input name="matric" autocomplete="username" required placeholder="e.g. CSC/2024/015"></label>
+                    <label>Password<div class="password-field"><input id="student-login-password" name="password" type="password" autocomplete="current-password" required><button class="password-toggle" type="button" data-password-target="student-login-password" aria-label="Show password" aria-pressed="false"><span class="eye-icon" aria-hidden="true"></span></button></div></label>
+                    <button class="primary-button" type="submit">Sign in <span aria-hidden="true">→</span></button>
+                </form>
+                <div class="form-divider"><span>New student?</span></div>
+                <form id="student-register" class="form-stack compact-form" data-auth-form="student-register">
+                    <label>Full name<input name="fullName" autocomplete="name" required minlength="2" maxlength="120"></label>
+                    <label>Matriculation number<input name="matric" autocomplete="off" required minlength="4" maxlength="32" placeholder="e.g. CSC/2024/015"></label>
+                    <label>Create password<div class="password-field"><input id="student-register-password" name="password" type="password" autocomplete="new-password" required minlength="8"><button class="password-toggle" type="button" data-password-target="student-register-password" aria-label="Show password" aria-pressed="false"><span class="eye-icon" aria-hidden="true"></span></button></div></label>
+                    <button class="secondary-button" type="submit">Create student account</button>
+                    <p class="form-hint">Your matric number must be unique. Supabase confirms the password; no student email address is required.</p>
+                </form>
+            </section>
+            <section class="auth-content" data-auth-panel="lecturer" hidden>
+                <form class="form-stack" data-auth-form="lecturer-login">
+                    <label>University email<input name="email" type="email" autocomplete="username" required></label>
+                    <label>Password<div class="password-field"><input id="lecturer-login-password" name="password" type="password" autocomplete="current-password" required><button class="password-toggle" type="button" data-password-target="lecturer-login-password" aria-label="Show password" aria-pressed="false"><span class="eye-icon" aria-hidden="true"></span></button></div></label>
+                    <button class="primary-button" type="submit">Sign in <span aria-hidden="true">→</span></button>
+                </form>
+                <form id="lecturer-followup" class="form-stack compact-form lecturer-followup" data-auth-form="lecturer-application" hidden>
+                    <label>Department<input name="department" required minlength="2" maxlength="120"></label>
+                    <button class="secondary-button" type="submit">Submit lecturer application</button>
+                    <p class="form-hint">Your account remains restricted until an administrator approves the application.</p>
+                </form>
+                <div class="form-divider"><span>New lecturer?</span></div>
+                <form class="form-stack compact-form" data-auth-form="lecturer-register">
+                    <label>Full name<input name="fullName" autocomplete="name" required></label>
+                    <label>University email<input name="email" type="email" autocomplete="email" required></label>
+                    <label>Department<input name="department" required></label>
+                    <label>Create password<div class="password-field"><input id="lecturer-register-password" name="password" type="password" autocomplete="new-password" required><button class="password-toggle" type="button" data-password-target="lecturer-register-password" aria-label="Show password" aria-pressed="false"><span class="eye-icon" aria-hidden="true"></span></button></div></label>
+                    <button class="secondary-button" type="submit">Submit application</button>
+                    <p class="form-hint">No confirmation email is required. Your lecturer access stays locked until an administrator reviews your application.</p>
+                </form>
+            </section>
+            <section class="auth-content" data-auth-panel="administrator" hidden>
+                <form class="form-stack" data-auth-form="administrator-login">
+                    <label>Administrator email<input name="email" type="email" autocomplete="username" required></label>
+                    <label>Password<div class="password-field"><input id="administrator-login-password" name="password" type="password" autocomplete="current-password" required><button class="password-toggle" type="button" data-password-target="administrator-login-password" aria-label="Show password" aria-pressed="false"><span class="eye-icon" aria-hidden="true"></span></button></div></label>
+                    <button class="primary-button" type="submit">Sign in <span aria-hidden="true">→</span></button>
+                    <p class="form-hint">Administrator accounts are provisioned through a secure setup process.</p>
+                </form>
+            </section>
+            <p class="security-note"><span aria-hidden="true">●</span> Supabase Auth handles account sign-in. Attendance tools are still in preview.</p>
+        </main>
+    </section>
+    <script type="module" src="./assets/js/app.js"></script>
+</body>
+</html>

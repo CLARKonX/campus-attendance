@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#8a5a18">
+    <title>Administrator Dashboard | Campus Attendance</title>
+    <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <div class="dashboard-shell" data-dashboard-role="administrator">
+        <header class="dashboard-header">
+            <a class="wordmark" href="../index.html"><span class="mark">Q</span> Campus<span>Attendance</span></a>
+            <div class="user-menu"><span class="role-chip">Administrator</span><span class="user-name" data-user-name></span><button class="text-button header-exit" data-sign-out type="button">Sign out</button></div>
+        </header>
+        <div class="dashboard-layout">
+            <aside class="side-nav" aria-label="Administrator navigation">
+                <p class="nav-caption">ADMINISTRATION</p>
+                <button class="nav-link is-current" data-section="overview" type="button">Overview</button>
+                <button class="nav-link" data-section="applications" type="button">Lecturer applications</button>
+                <button class="nav-link" data-section="users" type="button">User accounts</button>
+                <button class="nav-link" data-section="courses" type="button">Courses</button>
+            </aside>
+            <main class="dashboard-main">
+                <section data-section-panel="overview">
+                    <div class="admin-page-heading"><div><p class="eyebrow">ADMINISTRATION</p><h1>University system overview.</h1><p class="page-lede">Review access requests and manage university records.</p></div><button class="primary-button compact-button" type="button" data-open-dialog="user-dialog">Add user <span aria-hidden="true">+</span></button></div>
+                    <div class="metric-grid">
+                        <article class="metric"><span>Student accounts</span><strong>--</strong><small>Account data not loaded</small></article>
+                        <article class="metric"><span>Lecturer accounts</span><strong>--</strong><small>Account data not loaded</small></article>
+                        <article class="metric"><span>Pending applications</span><strong>--</strong><small>Review queue not loaded</small></article>
+                    </div>
+                    <div class="admin-action-grid">
+                        <button class="action-tile" type="button" data-section="applications"><span class="tile-icon" aria-hidden="true">✓</span><span><strong>Review lecturer applications</strong><small>Approve or reject access requests</small></span><span aria-hidden="true">→</span></button>
+                        <button class="action-tile" type="button" data-section="users"><span class="tile-icon" aria-hidden="true">♙</span><span><strong>Manage accounts</strong><small>Review student and lecturer accounts</small></span><span aria-hidden="true">→</span></button>
+                        <button class="action-tile" type="button" data-section="courses"><span class="tile-icon" aria-hidden="true">▤</span><span><strong>Manage courses</strong><small>Maintain the university course list</small></span><span aria-hidden="true">→</span></button>
+                    </div>
+                    <section class="admin-content-section"><div class="section-heading"><div><p class="eyebrow">ACCESS REVIEW</p><h2>Lecturer applications</h2></div><button class="text-button" type="button" data-section="applications">Open queue <span aria-hidden="true">→</span></button></div><div class="empty-state admin-empty"><h2>No application data loaded</h2><p>New lecturer applications will appear here when administrator access is connected.</p></div></section>
+                </section>
+                <section data-section-panel="applications" hidden>
+                    <div class="admin-page-heading"><div><p class="eyebrow">ADMINISTRATION</p><h1>Lecturer applications</h1><p class="page-lede">Review applicant details and decide whether lecturer access should be granted.</p></div><span class="admin-count">Pending <strong id="pending-app-count">--</strong></span></div>
+                    <div class="admin-toolbar"><label class="application-filter">Application status<select id="application-status"><option value="pending">Pending review</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="all">All applications</option></select></label><label>Search applicants<input id="application-search" type="search" placeholder="Name or email" autocomplete="off"></label><span class="toolbar-note" id="application-load-status">Loading application records</span></div>
+                    <div class="table-scroll"><table class="admin-table"><thead><tr><th>Applicant</th><th>Department</th><th>Submitted</th><th>Status</th><th>Decision</th></tr></thead><tbody id="applications-body"><tr><td class="table-empty" colspan="5"><strong>Loading applications</strong><span>Securely checking the review queue.</span></td></tr></tbody></table></div>
+                    <p class="admin-footnote">Approval grants lecturer permissions. Rejected applicants remain restricted.</p>
+                </section>
+                <section data-section-panel="users" hidden>
+                    <div class="admin-page-heading"><div><p class="eyebrow">ADMINISTRATION</p><h1>User accounts</h1><p class="page-lede">Find and manage student and lecturer accounts.</p></div><button class="primary-button compact-button" type="button" data-open-dialog="user-dialog">Add user <span aria-hidden="true">+</span></button></div>
+                    <div class="admin-toolbar"><label>Account type<select><option>All accounts</option><option>Students</option><option>Lecturers</option><option>Administrators</option></select></label><label>Search accounts<input type="search" placeholder="Name, email or matric number" autocomplete="off"></label><span class="toolbar-note">Account data not loaded</span></div>
+                    <div class="table-scroll"><table class="admin-table"><thead><tr><th>Name</th><th>Account type</th><th>Email / matriculation</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr><td class="table-empty" colspan="5"><strong>No account records</strong><span>User details will appear when the account database is connected.</span></td></tr></tbody></table></div>
+                </section>
+                <section data-section-panel="courses" hidden>
+                    <div class="admin-page-heading"><div><p class="eyebrow">ADMINISTRATION</p><h1>Courses</h1><p class="page-lede">Manage the university course catalogue.</p></div><button class="primary-button compact-button" type="button" data-open-dialog="course-dialog">Add course <span aria-hidden="true">+</span></button></div>
+                    <div class="admin-toolbar"><label>Department<select><option>All departments</option></select></label><label>Search courses<input id="admin-course-search" type="search" placeholder="Course code or title" autocomplete="off"></label><span class="toolbar-note" id="admin-course-status">Loading course records</span></div>
+                    <div class="table-scroll"><table class="admin-table"><thead><tr><th>Course code</th><th>Course title</th><th>Department</th><th>Semester</th><th>Actions</th></tr></thead><tbody id="admin-courses-body"><tr><td class="table-empty" colspan="5"><strong>Loading courses</strong><span>Fetching the course catalogue.</span></td></tr></tbody></table></div>
+                </section>
+            </main>
+        </div>
+        <dialog class="app-dialog" id="user-dialog">
+            <form data-preview-form>
+                <div class="dialog-heading"><div><p class="eyebrow">ACCOUNT MANAGEMENT</p><h2>Add an account</h2></div><button class="icon-button" type="button" aria-label="Close" data-close-dialog>×</button></div>
+                <label>Account type<select name="role" required><option value="">Select account type</option><option>Student</option><option>Lecturer</option></select></label>
+                <label>Full name<input name="fullName" autocomplete="name" required></label>
+                <label>University email<input name="email" type="email" autocomplete="email" required></label>
+                <p class="form-hint">Administrator accounts are created only through secure initial setup.</p>
+                <button class="primary-button" type="submit">Continue <span aria-hidden="true">→</span></button>
+                <p class="form-hint">Preview only. No account will be created.</p>
+            </form>
+        </dialog>
+        <dialog class="app-dialog" id="course-dialog">
+            <form data-preview-form>
+                <div class="dialog-heading"><div><p class="eyebrow">COURSE CATALOGUE</p><h2>Add a course</h2></div><button class="icon-button" type="button" aria-label="Close" data-close-dialog>×</button></div>
+                <label>Course code<input name="courseCode" required></label>
+                <label>Course title<input name="courseTitle" required></label>
+                <label>Department<input name="department" required></label>
+                <label>Semester<select name="semester" required><option value="">Select semester</option><option>First semester</option><option>Second semester</option></select></label>
+                <button class="primary-button" type="submit">Save course <span aria-hidden="true">→</span></button>
+                <p class="form-hint">Preview only. No course will be saved.</p>
+            </form>
+        </dialog>
+        <dialog class="app-dialog" id="enrollment-dialog">
+            <form id="admin-enrollment-form">
+                <div class="dialog-heading"><div><p class="eyebrow">COURSE ENROLLMENT</p><h2>Enroll a student</h2></div><button class="icon-button" type="button" aria-label="Close" data-close-dialog>×</button></div>
+                <p class="form-hint" id="enrollment-course-name"></p>
+                <input type="hidden" name="courseId">
+                <label>Student matriculation number<input name="matric" required minlength="4" maxlength="32" autocomplete="off" placeholder="e.g. CSC/2024/015"></label>
+                <button class="primary-button" type="submit">Enroll student <span aria-hidden="true">→</span></button>
+                <p class="form-hint">Only an existing student account can be enrolled.</p>
+            </form>
+        </dialog>
+    </div>
+    <script type="module" src="./app.js"></script>
+</body>
+</html>

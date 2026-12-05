@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1f6b55">
+    <title>Student Dashboard | Campus Attendance</title>
+    <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <div class="dashboard-shell" data-dashboard-role="student">
+        <header class="dashboard-header">
+            <a class="wordmark" href="../index.html"><span class="mark">Q</span> Campus<span>Attendance</span></a>
+            <div class="user-menu"><span class="role-chip">Student</span><span class="user-name" data-user-name></span><button class="text-button header-exit" data-sign-out type="button">Sign out</button></div>
+        </header>
+        <div class="dashboard-layout">
+            <aside class="side-nav" aria-label="Student navigation">
+                <p class="nav-caption">STUDENT</p>
+                <button class="nav-link is-current" data-section="overview" type="button">Overview</button>
+                <button class="nav-link" data-section="courses" type="button">My courses</button>
+                <button class="nav-link" data-section="scan" type="button">Scan QR code</button>
+                <button class="nav-link" data-section="attendance" type="button">Attendance history</button>
+            </aside>
+            <main class="dashboard-main">
+                <section data-section-panel="overview">
+                    <div class="student-page-heading"><div><p class="eyebrow">STUDENT PORTAL</p><h1>Your attendance, in one place.</h1><p class="page-lede">A live view of your courses and class participation.</p></div><button class="primary-button compact-button" type="button" data-section="scan">Scan attendance QR <span aria-hidden="true">↗</span></button></div>
+                    <div class="metric-grid">
+                        <article class="metric"><span>Registered courses</span><strong>--</strong><small>Connect your university records</small></article>
+                        <article class="metric"><span>Average attendance</span><strong>--</strong><small>Calculated from valid records</small></article>
+                        <article class="metric"><span>Classes attended</span><strong>--</strong><small>This academic term</small></article>
+                    </div>
+                    <section class="student-content-section">
+                        <div class="section-heading"><div><p class="eyebrow">YOUR COURSES</p><h2>Course attendance</h2></div><button class="text-button" type="button" data-section="courses">All courses <span aria-hidden="true">→</span></button></div>
+                        <div class="empty-state student-empty"><span class="empty-icon" aria-hidden="true">▤</span><h2>Courses will appear here</h2><p>Your registered courses and attendance percentages will load from your university records.</p></div>
+                    </section>
+                    <section class="student-content-section">
+                        <div class="section-heading"><div><p class="eyebrow">RECENT ACTIVITY</p><h2>Latest attendance</h2></div><button class="text-button" type="button" data-section="attendance">Full history <span aria-hidden="true">→</span></button></div>
+                        <div class="empty-state student-empty"><h2>No attendance activity yet</h2><p>Verified attendance submissions will appear here.</p></div>
+                    </section>
+                </section>
+                <section data-section-panel="courses" hidden>
+                    <div class="student-page-heading"><div><p class="eyebrow">STUDENT PORTAL</p><h1>My courses</h1><p class="page-lede">Review the courses you are registered for and your attendance in each.</p></div></div>
+                    <div class="student-toolbar"><label class="search-field">Search courses<input id="course-search" type="search" placeholder="Course code or title" autocomplete="off"></label><span class="toolbar-note">Course data not connected</span></div>
+                    <div class="table-scroll"><table class="student-table"><thead><tr><th>Course</th><th>Lecturer</th><th>Classes attended</th><th>Attendance</th></tr></thead><tbody><tr><td class="table-empty" colspan="4"><strong>No registered courses</strong><span>Your course list will appear when university records are connected.</span></td></tr></tbody></table></div>
+                </section>
+                <section data-section-panel="scan" hidden>
+                    <div class="student-page-heading"><div><p class="eyebrow">STUDENT PORTAL</p><h1>Scan attendance QR</h1><p class="page-lede">Scan the active code shown by your lecturer during class.</p></div></div>
+                    <div class="scan-layout">
+                        <section class="scanner-panel" aria-labelledby="scanner-title">
+                            <div class="scanner-heading"><div><p class="eyebrow">CAMERA SCANNER</p><h2 id="scanner-title">Point your camera at the code</h2></div><span class="scanner-live-indicator" id="scanner-indicator">Camera off</span></div>
+                            <div class="camera-stage" id="camera-stage"><video id="qr-camera" playsinline muted hidden></video><div class="camera-empty" id="camera-empty"><span class="camera-icon" aria-hidden="true">▦</span><p>Your camera preview will appear here.</p></div><span class="scan-corner corner-top-left"></span><span class="scan-corner corner-top-right"></span><span class="scan-corner corner-bottom-left"></span><span class="scan-corner corner-bottom-right"></span></div>
+                            <p class="scanner-status" id="scanner-status" aria-live="polite">Allow camera access to scan your lecturer’s active attendance code.</p>
+                            <div class="scanner-actions"><button class="primary-button" id="start-scanner" type="button">Start camera <span aria-hidden="true">↗</span></button><button class="secondary-button" id="stop-scanner" type="button" hidden>Stop camera</button></div>
+                        </section>
+                        <aside class="scan-guidance"><p class="eyebrow">BEFORE YOU SCAN</p><h2>In class and ready?</h2><ol><li>Make sure you are enrolled in the course.</li><li>Scan the QR code displayed by your lecturer.</li><li>Wait for session and enrollment validation.</li></ol><div class="backend-notice"><strong>Attendance validation</strong><p>The session expiry, course enrollment, and duplicate submission are checked before attendance is recorded.</p></div></aside>
+                    </div>
+                </section>
+                <section data-section-panel="attendance" hidden>
+                    <div class="student-page-heading"><div><p class="eyebrow">STUDENT PORTAL</p><h1>Attendance history</h1><p class="page-lede">Review your attendance by course and class session.</p></div><button class="secondary-button" id="export-attendance" type="button" disabled title="Available when attendance records are connected">Export report</button></div>
+                    <div class="student-toolbar history-toolbar"><label>Course<select id="history-course"><option value="">All courses</option></select></label><label>Period<select id="history-period"><option value="term">This term</option><option value="all">All time</option></select></label><span class="toolbar-note">No records loaded</span></div>
+                    <div class="table-scroll"><table class="student-table"><thead><tr><th>Date and time</th><th>Course</th><th>Session</th><th>Status</th></tr></thead><tbody><tr><td class="table-empty" colspan="4"><strong>No attendance records</strong><span>Attendance appears here after valid session submissions.</span></td></tr></tbody></table></div>
+                </section>
+            </main>
+        </div>
+    </div>
+    <script type="module" src="./app.js"></script>
+</body>
+</html>
