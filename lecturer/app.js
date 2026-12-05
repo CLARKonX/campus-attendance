@@ -3,6 +3,7 @@ import { supabase } from '../assets/js/supabase-client.js';
 import { initializeAttendanceDashboard } from './attendance.js';
 
 const dashboardAuthorized = await initializeDashboard('lecturer');
+const dashboard = document.querySelector('[data-dashboard-role="lecturer"]');
 const courseForm = document.querySelector('#lecturer-course-form');
 const courseBody = document.querySelector('#lecturer-courses-body');
 const courseStatus = document.querySelector('#course-load-status');
@@ -12,6 +13,33 @@ const notice = document.querySelector('#notice');
 let courses = [];
 let enrollmentCounts = {};
 let noticeTimeout;
+
+function setOverviewMetric(id, value, note) {
+	const metric = document.querySelector(`#${id}`);
+	metric.textContent = value;
+	metric.nextElementSibling.textContent = note;
+}
+
+async function refreshOverviewMetrics() {
+	setOverviewMetric('overview-course-count', String(courses.length), 'View assigned courses');
+	const expiryCutoff = new Date().toISOString();
+	const [activeSessions, pendingRecords] = await Promise.all([
+		supabase.from('attendance_sessions').select('id', { count: 'exact', head: true })
+			.is('closed_at', null).gt('expires_at', expiryCutoff),
+		supabase.from('attendance_records').select('id', { count: 'exact', head: true })
+			.eq('status', 'pending')
+	]);
+	setOverviewMetric(
+		'overview-active-session-count',
+		activeSessions.error ? '--' : String(activeSessions.count ?? 0),
+		activeSessions.error ? 'Unable to load sessions' : 'Open attendance sessions'
+	);
+	setOverviewMetric(
+		'overview-pending-count',
+		pendingRecords.error ? '--' : String(pendingRecords.count ?? 0),
+		pendingRecords.error ? 'Unable to load submissions' : 'Review pending submissions'
+	);
+}
 
 function escapeHtml(value = '') {
 	return String(value).replace(/[&<>"']/g, (character) => ({
@@ -63,6 +91,7 @@ async function loadCourses() {
 
 	courses = data ?? [];
 	courseStatus.textContent = `${courses.length} course${courses.length === 1 ? '' : 's'}`;
+	await refreshOverviewMetrics();
 	enrollmentCounts = {};
 	if (courses.length) {
 		const { data: enrollments, error: enrollmentError } = await supabase.from('course_enrollments')
@@ -81,7 +110,11 @@ if (dashboardAuthorized) {
 	const attendanceDashboard = initializeAttendanceDashboard({
 		supabase,
 		getCourses: () => courses,
-		showNotice
+		showNotice,
+		onOverviewChange: refreshOverviewMetrics
+	});
+	dashboard.addEventListener('click', (event) => {
+		if (event.target.closest('[data-overview-metric]')) refreshOverviewMetrics();
 	});
 	courseSearch.addEventListener('input', () => renderCourses());
 	courseForm.addEventListener('submit', async (event) => {

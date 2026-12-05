@@ -27,9 +27,9 @@
                 <section data-section-panel="overview">
                     <div class="role-page-heading"><div><p class="eyebrow">LECTURER PORTAL</p><h1>Class activity at a glance.</h1><p class="page-lede">Manage courses, attendance sessions, and verification from one workspace.</p></div><button class="primary-button compact-button" type="button" data-open-dialog="session-dialog">Start a session <span aria-hidden="true">+</span></button></div>
                     <div class="metric-grid">
-                        <article class="metric"><span>Assigned courses</span><strong>--</strong><small>Course records not loaded</small></article>
-                        <article class="metric"><span>Active sessions</span><strong>--</strong><small>Session records not loaded</small></article>
-                        <article class="metric"><span>Pending verification</span><strong>--</strong><small>Attendance records not loaded</small></article>
+                        <button class="metric" type="button" data-section="courses" data-overview-metric><span>Assigned courses</span><strong id="overview-course-count">--</strong><small>View assigned courses</small></button>
+                        <button class="metric" type="button" data-section="sessions" data-overview-metric><span>Active sessions</span><strong id="overview-active-session-count">--</strong><small>Open attendance sessions</small></button>
+                        <button class="metric" type="button" data-section="verification" data-overview-metric data-overview-action="pending"><span>Pending verification</span><strong id="overview-pending-count">--</strong><small>Review pending submissions</small></button>
                     </div>
                     <div class="lecturer-action-grid">
                         <button class="action-tile" type="button" data-section="courses"><span class="tile-icon" aria-hidden="true">▤</span><span><strong>Manage courses</strong><small>Create and review course details</small></span><span aria-hidden="true">→</span></button>

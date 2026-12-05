@@ -1,6 +1,7 @@
 import QRCode from 'https://esm.sh/qrcode@1.5.4';
 
-export function initializeAttendanceDashboard({ supabase, getCourses, showNotice }) {
+export function initializeAttendanceDashboard({ supabase, getCourses, showNotice, onOverviewChange = () => {} }) {
+    const dashboard = document.querySelector('[data-dashboard-role="lecturer"]');
     const sessionForm = document.querySelector('#lecturer-session-form');
     const sessionCourseChoice = document.querySelector('#session-course-choice');
     const sessionCourseFilter = document.querySelector('#session-course-filter');
@@ -103,6 +104,7 @@ export function initializeAttendanceDashboard({ supabase, getCourses, showNotice
         sessions = data ?? [];
         renderSessions();
         populateVerificationSessions();
+        await onOverviewChange();
     }
 
     async function showQr(session) {
@@ -202,6 +204,31 @@ export function initializeAttendanceDashboard({ supabase, getCourses, showNotice
         renderRecords();
     }
 
+    async function openPendingVerification() {
+        const { data, error } = await supabase.from('attendance_records')
+            .select('session_id')
+            .eq('status', 'pending')
+            .order('submitted_at', { ascending: false })
+            .limit(1);
+        if (error) {
+            showNotice('Pending attendance could not be loaded.', 'error');
+            return;
+        }
+
+        const pendingSessionId = data?.[0]?.session_id;
+        if (!pendingSessionId || !sessions.some((session) => session.id === pendingSessionId && session.manual_verification)) {
+            verificationSession.value = '';
+            renderRecords();
+            showNotice('There are no pending submissions to review.');
+            return;
+        }
+
+        selectedRecordStatus = 'pending';
+        statusButtons.forEach((button) => button.classList.toggle('is-active', button.dataset.recordStatus === 'pending'));
+        verificationSession.value = pendingSessionId;
+        await loadVerificationRecords();
+    }
+
     async function reviewRecord(button) {
         const decision = button.dataset.reviewAttendance;
         if (decision === 'rejected' && !window.confirm('Reject this attendance record? It will not count toward the student’s attendance percentage.')) return;
@@ -270,6 +297,9 @@ export function initializeAttendanceDashboard({ supabase, getCourses, showNotice
     verificationBody.addEventListener('click', (event) => {
         const button = event.target.closest('[data-review-attendance]');
         if (button) reviewRecord(button);
+    });
+    dashboard.addEventListener('click', (event) => {
+        if (event.target.closest('[data-overview-action="pending"]')) openPendingVerification();
     });
 
     fillCourseChoices();
