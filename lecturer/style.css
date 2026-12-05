@@ -19,7 +19,8 @@ button.metric:focus-visible { outline: 2px solid var(--green); outline-offset: 2
 .lecturer-empty { min-height: 155px; margin-top: 12px; background: white; }
 .role-toolbar, .report-filters { display: flex; align-items: flex-end; gap: 13px; margin: 22px 0 15px; }
 .role-toolbar label, .report-filters label, .filter-select { display: grid; min-width: 190px; gap: 6px; color: #48554f; font-size: 12px; font-weight: 600; }
-.role-toolbar input, .role-toolbar select, .report-filters input, .report-filters select, .filter-select select { width: 100%; min-height: 41px; padding: 8px 10px; border: 1px solid #d7ded8; border-radius: 2px; color: var(--ink); background: white; font: inherit; }
+.role-toolbar input, .role-toolbar select, .report-filters input, .report-filters select, .filter-select select { width: 100%; min-height: 41px; padding: 8px 10px; border: 1px solid #d7ded8; border-radius: 2px; color: var(--ink); background-color: white; font: inherit; }
+.role-toolbar select, .report-filters select, .filter-select select { padding-right: 38px; }
 .role-toolbar input:focus, .role-toolbar select:focus, .report-filters input:focus, .report-filters select:focus, .filter-select select:focus { border-color: var(--green); outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 .toolbar-note { margin: 0 0 10px auto; color: var(--muted); font-size: 11px; }
 .table-scroll { overflow-x: auto; border: 1px solid var(--line); background: white; }

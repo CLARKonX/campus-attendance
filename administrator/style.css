@@ -21,11 +21,11 @@ button.metric:focus-visible { outline: 2px solid var(--green); outline-offset: 2
 .admin-count strong { font-family: 'Manrope', sans-serif; font-size: 16px; }
 .admin-toolbar { display: flex; align-items: flex-end; gap: 13px; margin: 22px 0 15px; }
 .admin-toolbar label { display: grid; min-width: 190px; gap: 6px; color: #48554f; font-size: 12px; font-weight: 600; }
-.admin-toolbar input, .admin-toolbar select { width: 100%; min-height: 41px; padding: 8px 10px; border: 1px solid #d7ded8; border-radius: 2px; color: var(--ink); background: white; font: inherit; }
+.admin-toolbar input, .admin-toolbar select { width: 100%; min-height: 41px; padding: 8px 10px; border: 1px solid #d7ded8; border-radius: 2px; color: var(--ink); background-color: white; font: inherit; }
+.admin-toolbar select { padding-right: 38px; }
 .admin-toolbar input:focus, .admin-toolbar select:focus { border-color: var(--green); outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 .application-filter { position: relative; }
-.application-filter select { min-height: 44px; padding: 9px 36px 9px 12px; appearance: none; border-color: var(--line-strong); background: var(--surface); font-weight: 600; }
-.application-filter::after { width: 8px; height: 8px; position: absolute; right: 14px; bottom: 17px; border-right: 1.5px solid var(--green-dark); border-bottom: 1.5px solid var(--green-dark); content: ''; pointer-events: none; transform: rotate(45deg); }
+.application-filter select { min-height: 44px; padding: 9px 38px 9px 12px; border-color: var(--line-strong); background-color: var(--surface); font-weight: 600; }
 .application-filter select:focus-visible { border-color: var(--green); outline: 3px solid var(--focus-ring); outline-offset: 1px; }
 .application-filter option { color: var(--ink); background: white; font-weight: 500; }
 .toolbar-note { margin: 0 0 10px auto; color: var(--muted); font-size: 11px; }
