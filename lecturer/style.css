@@ -1,21 +1,15 @@
 @import url('../assets/css/styles.css');
 
-:root {
-    --green: #315c6b;
-    --green-dark: #244653;
-    --green-soft: #e5eff1;
-}
-
 .dashboard-layout > .dashboard-main { min-width: 0; }
 .role-page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 22px; }
 .role-page-heading h1 { margin-bottom: 7px; font-size: 34px; }
 .role-page-heading .page-lede { max-width: 620px; margin: 0; color: var(--muted); font-size: 13px; }
 .lecturer-action-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 28px 0; }
 button.metric { width: 100%; color: var(--ink); text-align: left; font: inherit; cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
-button.metric:hover { border-color: #9ab2ba; background: #f9fbfb; }
+button.metric:hover { border-color: var(--line-strong); background: #f8fcfb; }
 button.metric:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .action-tile { min-height: 93px; display: grid; grid-template-columns: 38px 1fr auto; gap: 11px; align-items: center; padding: 14px; border: 1px solid var(--line); color: var(--ink); background: white; text-align: left; }
-.action-tile:hover { border-color: #9ab2ba; background: #f9fbfb; }
+.action-tile:hover { border-color: var(--line-strong); background: #f8fcfb; }
 .tile-icon { width: 36px; height: 36px; display: grid; place-items: center; color: var(--green-dark); background: var(--green-soft); font-size: 18px; }
 .action-tile strong, .action-tile small { display: block; }
 .action-tile strong { margin-bottom: 4px; font-size: 12px; }
@@ -26,7 +20,7 @@ button.metric:focus-visible { outline: 2px solid var(--green); outline-offset: 2
 .role-toolbar, .report-filters { display: flex; align-items: flex-end; gap: 13px; margin: 22px 0 15px; }
 .role-toolbar label, .report-filters label, .filter-select { display: grid; min-width: 190px; gap: 6px; color: #48554f; font-size: 12px; font-weight: 600; }
 .role-toolbar input, .role-toolbar select, .report-filters input, .report-filters select, .filter-select select { width: 100%; min-height: 41px; padding: 8px 10px; border: 1px solid #d7ded8; border-radius: 2px; color: var(--ink); background: white; font: inherit; }
-.role-toolbar input:focus, .role-toolbar select:focus, .report-filters input:focus, .report-filters select:focus, .filter-select select:focus { border-color: var(--green); outline: 2px solid rgba(49,92,107,.12); }
+.role-toolbar input:focus, .role-toolbar select:focus, .report-filters input:focus, .report-filters select:focus, .filter-select select:focus { border-color: var(--green); outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 .toolbar-note { margin: 0 0 10px auto; color: var(--muted); font-size: 11px; }
 .table-scroll { overflow-x: auto; border: 1px solid var(--line); background: white; }
 .role-table { width: 100%; border-collapse: collapse; text-align: left; }

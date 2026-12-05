@@ -1,11 +1,5 @@
 @import url('../assets/css/styles.css');
 
-:root {
-    --green: #1f6b55;
-    --green-dark: #174f40;
-    --green-soft: #e5f1ec;
-}
-
 .student-page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
 .dashboard-layout > .dashboard-main { min-width: 0; }
 .student-page-heading h1 { margin-bottom: 7px; font-size: 34px; }
@@ -17,7 +11,7 @@
 .student-toolbar { display: flex; align-items: flex-end; gap: 14px; margin: 24px 0 16px; }
 .student-toolbar label { display: grid; gap: 6px; min-width: 220px; color: #48554f; font-size: 12px; font-weight: 600; }
 .student-toolbar input, .student-toolbar select { width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid #d7ded8; border-radius: 2px; color: var(--ink); background: white; font: inherit; }
-.student-toolbar input:focus, .student-toolbar select:focus { border-color: var(--green); outline: 2px solid rgba(31,107,85,.12); }
+.student-toolbar input:focus, .student-toolbar select:focus { border-color: var(--green); outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 .toolbar-note { margin: 0 0 11px auto; color: var(--muted); font-size: 12px; }
 .table-scroll { overflow-x: auto; border: 1px solid var(--line); background: white; }
 .student-table { width: 100%; border-collapse: collapse; text-align: left; }
@@ -40,7 +34,7 @@
 .camera-empty { display: grid; justify-items: center; gap: 12px; padding: 20px; color: #e4e9e5; text-align: center; }
 .camera-empty p { margin: 0; font-size: 12px; }
 .camera-icon { color: #b7c8bc; font-size: 42px; }
-.scan-corner { width: 35px; height: 35px; position: absolute; border-color: #e0c779; border-style: solid; }
+.scan-corner { width: 35px; height: 35px; position: absolute; border-color: #f0c89d; border-style: solid; }
 .corner-top-left { top: 24%; left: 24%; border-width: 2px 0 0 2px; }
 .corner-top-right { top: 24%; right: 24%; border-width: 2px 2px 0 0; }
 .corner-bottom-left { bottom: 24%; left: 24%; border-width: 0 0 2px 2px; }
