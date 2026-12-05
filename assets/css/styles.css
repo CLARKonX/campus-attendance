@@ -12,6 +12,9 @@
     --green-dark: #245e62;
     --green-soft: #e2f1ef;
     --focus-ring: rgba(50, 126, 123, .16);
+    --select-hover: #4f896c;
+    --select-hover-soft: #edf6ef;
+    --select-hover-ring: rgba(79, 137, 108, .18);
     --amber: #a76b3d;
     --amber-soft: #fbefe3;
     --red: #a63f3c;
@@ -43,10 +46,10 @@ select {
     background-size: 5px 5px;
     transition: border-color .16s ease, background-color .16s ease, box-shadow .16s ease;
 }
-select:hover:not(:disabled) { border-color: var(--green); background-color: #f1f8f6; box-shadow: 0 0 0 3px var(--focus-ring); }
+select:hover:not(:disabled) { border-color: var(--select-hover); background-color: var(--select-hover-soft); box-shadow: 0 0 0 3px var(--select-hover-ring); }
 select:focus-visible { border-color: var(--green); outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 select option { color: var(--ink); background-color: var(--surface); }
-select option:hover, select option:checked { color: var(--green-dark); background-color: var(--green-soft); }
+select option:hover, select option:checked { color: #315e49; background-color: var(--select-hover-soft); }
 
 .notice { position: fixed; z-index: 5; top: 18px; right: 18px; max-width: min(440px, calc(100vw - 36px)); padding: 13px 17px; border: 1px solid var(--line); background: white; box-shadow: var(--shadow); font-size: 14px; }
 .notice[data-type="error"] { border-left: 4px solid var(--red); }
