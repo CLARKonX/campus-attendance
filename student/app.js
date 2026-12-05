@@ -20,12 +20,16 @@ const overviewAverageAttendance = document.querySelector('#overview-average-atte
 const overviewClassesAttended = document.querySelector('#overview-classes-attended');
 const overviewCoursesBody = document.querySelector('#overview-courses-body');
 const overviewLatestBody = document.querySelector('#overview-latest-body');
+const studentCoursesBody = document.querySelector('#student-courses-body');
+const courseListStatus = document.querySelector('#course-list-status');
+const courseSearch = document.querySelector('#course-search');
 
 let cameraStream = null;
 let scanTimer = null;
 let scanInProgress = false;
 let qrDetector = null;
 let attendanceHistory = [];
+let studentCourses = [];
 
 dashboardReady.then((authorized) => {
 	if (authorized) refreshStudentDashboard();
@@ -100,6 +104,37 @@ function renderLatestAttendance() {
 	}));
 }
 
+function makeCourseRow({ course, summary, error }) {
+	const row = document.createElement('tr');
+	const cells = [
+		`${course.course_code} · ${course.course_title}`,
+		course.semester,
+		error || !summary ? '--' : `${summary.attended_sessions} / ${summary.completed_sessions}`,
+		error || !summary || Number(summary.completed_sessions) === 0 ? '--' : `${Number(summary.attendance_percentage).toFixed(1)}%`
+	];
+	for (const value of cells) {
+		const cell = document.createElement('td');
+		cell.textContent = value;
+		row.append(cell);
+	}
+	return row;
+}
+
+function renderStudentCourseDirectory() {
+	const query = courseSearch.value.trim().toLowerCase();
+	const filteredCourses = studentCourses.filter(({ course }) =>
+		`${course.course_code} ${course.course_title} ${course.semester}`.toLowerCase().includes(query)
+	);
+	courseListStatus.textContent = `${filteredCourses.length} course${filteredCourses.length === 1 ? '' : 's'}`;
+	if (!filteredCourses.length) {
+		const message = studentCourses.length ? 'No matching courses' : 'No registered courses';
+		const detail = studentCourses.length ? 'Try another course code, title, or semester.' : 'Your enrolled courses will appear here.';
+		studentCoursesBody.innerHTML = `<tr><td class="table-empty" colspan="4"><strong>${message}</strong><span>${detail}</span></td></tr>`;
+		return;
+	}
+	studentCoursesBody.replaceChildren(...filteredCourses.map(makeCourseRow));
+}
+
 async function loadStudentOverview() {
 	const { data, error } = await supabase.from('course_enrollments')
 		.select('course_id, courses(id, course_code, course_title, semester)')
@@ -110,16 +145,21 @@ async function loadStudentOverview() {
 		overviewAverageAttendance.textContent = '--';
 		overviewClassesAttended.textContent = '--';
 		overviewCoursesBody.innerHTML = '<tr><td class="table-empty" colspan="4"><strong>Courses could not be loaded</strong><span>Check your enrollment and database access.</span></td></tr>';
+		studentCourses = [];
+		courseListStatus.textContent = 'Unable to load courses';
+		studentCoursesBody.innerHTML = '<tr><td class="table-empty" colspan="4"><strong>Courses could not be loaded</strong><span>Check your enrollment and database access.</span></td></tr>';
 		return;
 	}
 
 	const courses = (data ?? []).map((enrollment) => enrollment.courses).filter(Boolean);
+	studentCourses = [];
 	overviewCourseCount.textContent = String(courses.length);
 	overviewCourseNote.textContent = `${courses.length} registered course${courses.length === 1 ? '' : 's'}`;
 	if (!courses.length) {
 		overviewAverageAttendance.textContent = '--';
 		overviewClassesAttended.textContent = '0';
 		overviewCoursesBody.innerHTML = '<tr><td class="table-empty" colspan="4"><strong>No registered courses</strong><span>Your enrolled courses will appear here.</span></td></tr>';
+		renderStudentCourseDirectory();
 		return;
 	}
 
@@ -130,28 +170,15 @@ async function loadStudentOverview() {
 		const summary = Array.isArray(summaryData) ? summaryData[0] : summaryData;
 		return { course, summary, error: summaryError };
 	}));
+	studentCourses = summaries;
 	const validSummaries = summaries.filter((item) => !item.error && item.summary);
 	const completedClasses = validSummaries.reduce((total, item) => total + Number(item.summary.completed_sessions), 0);
 	const attendedClasses = validSummaries.reduce((total, item) => total + Number(item.summary.attended_sessions), 0);
 	overviewAverageAttendance.textContent = completedClasses ? `${(attendedClasses * 100 / completedClasses).toFixed(1)}%` : '--';
 	overviewClassesAttended.textContent = String(attendedClasses);
 
-	const rows = summaries.map(({ course, summary, error: summaryError }) => {
-		const row = document.createElement('tr');
-		const cells = [
-			`${course.course_code} · ${course.course_title}`,
-			course.semester,
-			summaryError || !summary ? '--' : `${summary.attended_sessions} / ${summary.completed_sessions}`,
-			summaryError || !summary || Number(summary.completed_sessions) === 0 ? '--' : `${Number(summary.attendance_percentage).toFixed(1)}%`
-		];
-		for (const value of cells) {
-			const cell = document.createElement('td');
-			cell.textContent = value;
-			row.append(cell);
-		}
-		return row;
-	});
-	overviewCoursesBody.replaceChildren(...rows);
+	overviewCoursesBody.replaceChildren(...studentCourses.map(makeCourseRow));
+	renderStudentCourseDirectory();
 }
 
 async function refreshStudentDashboard() {
@@ -264,12 +291,14 @@ dashboard.addEventListener('click', (event) => {
 	const sectionButton = event.target.closest('[data-section]');
 	if (sectionButton?.dataset.section === 'attendance') loadAttendanceHistory();
 	if (sectionButton?.dataset.section === 'overview') refreshStudentDashboard();
+	if (sectionButton?.dataset.section === 'courses') renderStudentCourseDirectory();
 	if (sectionButton && sectionButton.dataset.section !== 'scan' && cameraStream) {
 		stopCamera();
 		scannerStatus.textContent = 'Camera stopped when you left the scan screen.';
 	}
 });
 
+courseSearch.addEventListener('input', renderStudentCourseDirectory);
 historyCourse.addEventListener('change', renderAttendanceHistory);
 historyPeriod.addEventListener('change', renderAttendanceHistory);
 

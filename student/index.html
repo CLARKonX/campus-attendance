@@ -41,8 +41,8 @@
                 </section>
                 <section data-section-panel="courses" hidden>
                     <div class="student-page-heading"><div><p class="eyebrow">STUDENT PORTAL</p><h1>My courses</h1><p class="page-lede">Review the courses you are registered for and your attendance in each.</p></div></div>
-                    <div class="student-toolbar"><label class="search-field">Search courses<input id="course-search" type="search" placeholder="Course code or title" autocomplete="off"></label><span class="toolbar-note">Course data not connected</span></div>
-                    <div class="table-scroll"><table class="student-table"><thead><tr><th>Course</th><th>Lecturer</th><th>Classes attended</th><th>Attendance</th></tr></thead><tbody><tr><td class="table-empty" colspan="4"><strong>No registered courses</strong><span>Your course list will appear when university records are connected.</span></td></tr></tbody></table></div>
+                    <div class="student-toolbar"><label class="search-field">Search courses<input id="course-search" type="search" placeholder="Course code or title" autocomplete="off"></label><span class="toolbar-note" id="course-list-status">Loading enrolled courses</span></div>
+                    <div class="table-scroll"><table class="student-table"><thead><tr><th>Course</th><th>Semester</th><th>Classes attended</th><th>Attendance</th></tr></thead><tbody id="student-courses-body"><tr><td class="table-empty" colspan="4"><strong>Loading courses</strong><span>Fetching your enrolled courses.</span></td></tr></tbody></table></div>
                 </section>
                 <section data-section-panel="scan" hidden>
                     <div class="student-page-heading"><div><p class="eyebrow">STUDENT PORTAL</p><h1>Scan attendance QR</h1><p class="page-lede">Scan the active code shown by your lecturer during class.</p></div></div>
