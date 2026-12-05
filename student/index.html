@@ -26,17 +26,17 @@
                 <section data-section-panel="overview">
                     <div class="student-page-heading"><div><p class="eyebrow">STUDENT PORTAL</p><h1>Your attendance, in one place.</h1><p class="page-lede">A live view of your courses and class participation.</p></div><button class="primary-button compact-button" type="button" data-section="scan">Scan attendance QR <span aria-hidden="true">↗</span></button></div>
                     <div class="metric-grid">
-                        <article class="metric"><span>Registered courses</span><strong>--</strong><small>Connect your university records</small></article>
-                        <article class="metric"><span>Average attendance</span><strong>--</strong><small>Calculated from valid records</small></article>
-                        <article class="metric"><span>Classes attended</span><strong>--</strong><small>This academic term</small></article>
+                        <article class="metric"><span>Registered courses</span><strong id="overview-course-count">--</strong><small id="overview-course-note">Loading course enrollments</small></article>
+                        <article class="metric"><span>Average attendance</span><strong id="overview-average-attendance">--</strong><small>Across completed classes</small></article>
+                        <article class="metric"><span>Classes attended</span><strong id="overview-classes-attended">--</strong><small>Recorded or approved</small></article>
                     </div>
                     <section class="student-content-section">
                         <div class="section-heading"><div><p class="eyebrow">YOUR COURSES</p><h2>Course attendance</h2></div><button class="text-button" type="button" data-section="courses">All courses <span aria-hidden="true">→</span></button></div>
-                        <div class="empty-state student-empty"><span class="empty-icon" aria-hidden="true">▤</span><h2>Courses will appear here</h2><p>Your registered courses and attendance percentages will load from your university records.</p></div>
+                        <div class="table-scroll"><table class="student-table"><thead><tr><th>Course</th><th>Semester</th><th>Classes attended</th><th>Attendance</th></tr></thead><tbody id="overview-courses-body"><tr><td class="table-empty" colspan="4"><strong>Loading courses</strong><span>Fetching your course attendance.</span></td></tr></tbody></table></div>
                     </section>
                     <section class="student-content-section">
                         <div class="section-heading"><div><p class="eyebrow">RECENT ACTIVITY</p><h2>Latest attendance</h2></div><button class="text-button" type="button" data-section="attendance">Full history <span aria-hidden="true">→</span></button></div>
-                        <div class="empty-state student-empty"><h2>No attendance activity yet</h2><p>Verified attendance submissions will appear here.</p></div>
+                        <div class="table-scroll"><table class="student-table"><thead><tr><th>Date and time</th><th>Course</th><th>Status</th></tr></thead><tbody id="overview-latest-body"><tr><td class="table-empty" colspan="3"><strong>Loading attendance</strong><span>Fetching your latest submissions.</span></td></tr></tbody></table></div>
                     </section>
                 </section>
                 <section data-section-panel="courses" hidden>

@@ -14,6 +14,12 @@ const historyBody = document.querySelector('#attendance-history-body');
 const historyStatus = document.querySelector('#attendance-history-status');
 const historyCourse = document.querySelector('#history-course');
 const historyPeriod = document.querySelector('#history-period');
+const overviewCourseCount = document.querySelector('#overview-course-count');
+const overviewCourseNote = document.querySelector('#overview-course-note');
+const overviewAverageAttendance = document.querySelector('#overview-average-attendance');
+const overviewClassesAttended = document.querySelector('#overview-classes-attended');
+const overviewCoursesBody = document.querySelector('#overview-courses-body');
+const overviewLatestBody = document.querySelector('#overview-latest-body');
 
 let cameraStream = null;
 let scanTimer = null;
@@ -22,7 +28,7 @@ let qrDetector = null;
 let attendanceHistory = [];
 
 dashboardReady.then((authorized) => {
-	if (authorized) loadAttendanceHistory();
+	if (authorized) refreshStudentDashboard();
 });
 
 function renderAttendanceHistory() {
@@ -72,6 +78,84 @@ async function loadAttendanceHistory() {
 	for (const [courseId, label] of courses) historyCourse.add(new Option(label, courseId));
 	historyCourse.value = courses.has(previousCourse) ? previousCourse : '';
 	renderAttendanceHistory();
+	renderLatestAttendance();
+}
+
+function renderLatestAttendance() {
+	const latestRecords = attendanceHistory.slice(0, 5);
+	if (!latestRecords.length) {
+		overviewLatestBody.innerHTML = '<tr><td class="table-empty" colspan="3"><strong>No attendance yet</strong><span>Your submissions will appear here.</span></td></tr>';
+		return;
+	}
+
+	overviewLatestBody.replaceChildren(...latestRecords.map((record) => {
+		const row = document.createElement('tr');
+		const status = record.status === 'pending' ? 'Pending verification' : record.status;
+		for (const value of [new Date(record.submitted_at).toLocaleString(), `${record.course_code} · ${record.course_title}`, status]) {
+			const cell = document.createElement('td');
+			cell.textContent = value;
+			row.append(cell);
+		}
+		return row;
+	}));
+}
+
+async function loadStudentOverview() {
+	const { data, error } = await supabase.from('course_enrollments')
+		.select('course_id, courses(id, course_code, course_title, semester)')
+		.order('enrolled_at', { ascending: false });
+	if (error) {
+		overviewCourseCount.textContent = '--';
+		overviewCourseNote.textContent = 'Could not load course enrollments';
+		overviewAverageAttendance.textContent = '--';
+		overviewClassesAttended.textContent = '--';
+		overviewCoursesBody.innerHTML = '<tr><td class="table-empty" colspan="4"><strong>Courses could not be loaded</strong><span>Check your enrollment and database access.</span></td></tr>';
+		return;
+	}
+
+	const courses = (data ?? []).map((enrollment) => enrollment.courses).filter(Boolean);
+	overviewCourseCount.textContent = String(courses.length);
+	overviewCourseNote.textContent = `${courses.length} registered course${courses.length === 1 ? '' : 's'}`;
+	if (!courses.length) {
+		overviewAverageAttendance.textContent = '--';
+		overviewClassesAttended.textContent = '0';
+		overviewCoursesBody.innerHTML = '<tr><td class="table-empty" colspan="4"><strong>No registered courses</strong><span>Your enrolled courses will appear here.</span></td></tr>';
+		return;
+	}
+
+	const summaries = await Promise.all(courses.map(async (course) => {
+		const { data: summaryData, error: summaryError } = await supabase.rpc('get_course_attendance_summary', {
+			target_course_id: course.id
+		});
+		const summary = Array.isArray(summaryData) ? summaryData[0] : summaryData;
+		return { course, summary, error: summaryError };
+	}));
+	const validSummaries = summaries.filter((item) => !item.error && item.summary);
+	const completedClasses = validSummaries.reduce((total, item) => total + Number(item.summary.completed_sessions), 0);
+	const attendedClasses = validSummaries.reduce((total, item) => total + Number(item.summary.attended_sessions), 0);
+	overviewAverageAttendance.textContent = completedClasses ? `${(attendedClasses * 100 / completedClasses).toFixed(1)}%` : '--';
+	overviewClassesAttended.textContent = String(attendedClasses);
+
+	const rows = summaries.map(({ course, summary, error: summaryError }) => {
+		const row = document.createElement('tr');
+		const cells = [
+			`${course.course_code} · ${course.course_title}`,
+			course.semester,
+			summaryError || !summary ? '--' : `${summary.attended_sessions} / ${summary.completed_sessions}`,
+			summaryError || !summary || Number(summary.completed_sessions) === 0 ? '--' : `${Number(summary.attendance_percentage).toFixed(1)}%`
+		];
+		for (const value of cells) {
+			const cell = document.createElement('td');
+			cell.textContent = value;
+			row.append(cell);
+		}
+		return row;
+	});
+	overviewCoursesBody.replaceChildren(...rows);
+}
+
+async function refreshStudentDashboard() {
+	await Promise.all([loadAttendanceHistory(), loadStudentOverview()]);
 }
 
 function stopCamera() {
@@ -120,7 +204,7 @@ async function submitScannedCode(rawValue) {
 		const details = error.message.toLowerCase();
 		if (details.includes('already been submitted')) {
 			scannerStatus.textContent = 'Your attendance was already submitted for this session.';
-			await loadAttendanceHistory();
+			await refreshStudentDashboard();
 		} else if (details.includes('expired') || details.includes('closed') || details.includes('invalid')) {
 			scannerStatus.textContent = 'This attendance QR code has expired or the session is closed.';
 		} else if (details.includes('not enrolled')) {
@@ -136,7 +220,7 @@ async function submitScannedCode(rawValue) {
 	} else {
 		scannerStatus.textContent = 'Attendance recorded successfully for this session.';
 	}
-	await loadAttendanceHistory();
+	await refreshStudentDashboard();
 }
 
 async function startCamera() {
@@ -179,6 +263,7 @@ stopButton.addEventListener('click', () => {
 dashboard.addEventListener('click', (event) => {
 	const sectionButton = event.target.closest('[data-section]');
 	if (sectionButton?.dataset.section === 'attendance') loadAttendanceHistory();
+	if (sectionButton?.dataset.section === 'overview') refreshStudentDashboard();
 	if (sectionButton && sectionButton.dataset.section !== 'scan' && cameraStream) {
 		stopCamera();
 		scannerStatus.textContent = 'Camera stopped when you left the scan screen.';
