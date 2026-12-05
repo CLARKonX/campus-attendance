@@ -58,8 +58,8 @@
                 </section>
                 <section data-section-panel="attendance" hidden>
                     <div class="student-page-heading"><div><p class="eyebrow">STUDENT PORTAL</p><h1>Attendance history</h1><p class="page-lede">Review your attendance by course and class session.</p></div><button class="secondary-button" id="export-attendance" type="button" disabled title="Available when attendance records are connected">Export report</button></div>
-                    <div class="student-toolbar history-toolbar"><label>Course<select id="history-course"><option value="">All courses</option></select></label><label>Period<select id="history-period"><option value="term">This term</option><option value="all">All time</option></select></label><span class="toolbar-note">No records loaded</span></div>
-                    <div class="table-scroll"><table class="student-table"><thead><tr><th>Date and time</th><th>Course</th><th>Session</th><th>Status</th></tr></thead><tbody><tr><td class="table-empty" colspan="4"><strong>No attendance records</strong><span>Attendance appears here after valid session submissions.</span></td></tr></tbody></table></div>
+                    <div class="student-toolbar history-toolbar"><label>Course<select id="history-course"><option value="">All courses</option></select></label><label>Period<select id="history-period"><option value="all">All time</option><option value="30">Last 30 days</option></select></label><span class="toolbar-note" id="attendance-history-status">Loading attendance</span></div>
+                    <div class="table-scroll"><table class="student-table"><thead><tr><th>Date and time</th><th>Course</th><th>Session</th><th>Status</th></tr></thead><tbody id="attendance-history-body"><tr><td class="table-empty" colspan="4"><strong>Loading attendance</strong><span>Fetching your attendance records.</span></td></tr></tbody></table></div>
                 </section>
             </main>
         </div>
