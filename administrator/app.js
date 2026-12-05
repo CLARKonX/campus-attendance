@@ -2,7 +2,12 @@ import { initializeDashboard } from '../assets/js/dashboard.js';
 import { supabase } from '../assets/js/supabase-client.js';
 
 const dashboardAuthorized = await initializeDashboard('administrator');
+const dashboard = document.querySelector('[data-dashboard-role="administrator"]');
 const applicationsBody = document.querySelector('#applications-body');
+const overviewApplicationsBody = document.querySelector('#overview-applications-body');
+const overviewStudentCount = document.querySelector('#overview-student-count');
+const overviewLecturerCount = document.querySelector('#overview-lecturer-count');
+const overviewPendingAppCount = document.querySelector('#overview-pending-app-count');
 const statusFilter = document.querySelector('#application-status');
 const searchInput = document.querySelector('#application-search');
 const loadStatus = document.querySelector('#application-load-status');
@@ -17,6 +22,38 @@ const enrollmentDialog = document.querySelector('#enrollment-dialog');
 let applications = [];
 let courses = [];
 let noticeTimeout;
+
+async function loadOverviewAccountCounts() {
+	const [students, lecturers] = await Promise.all([
+		supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'student'),
+		supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'lecturer')
+	]);
+	overviewStudentCount.textContent = students.error ? '--' : String(students.count ?? 0);
+	overviewLecturerCount.textContent = lecturers.error ? '--' : String(lecturers.count ?? 0);
+}
+
+function renderOverviewApplications() {
+	const recentApplications = applications.slice(0, 5);
+	if (!recentApplications.length) {
+		overviewApplicationsBody.innerHTML = '<tr><td class="table-empty" colspan="5"><strong>No lecturer applications</strong><span>New applications will appear here.</span></td></tr>';
+		return;
+	}
+
+	overviewApplicationsBody.innerHTML = recentApplications.map((application) => {
+		const applicant = application.profiles;
+		const submitted = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(application.submitted_at));
+		const action = application.status === 'pending'
+			? '<button class="enroll-student-button" data-open-pending-applications data-section="applications" type="button">Review</button>'
+			: '<span class="toolbar-note">Reviewed</span>';
+		return `<tr>
+			<td><strong>${escapeHtml(applicant.full_name)}</strong><span class="applicant-email">${escapeHtml(applicant.email)}</span></td>
+			<td>${escapeHtml(application.department)}</td>
+			<td>${escapeHtml(submitted)}</td>
+			<td><span class="application-status-pill status-${escapeHtml(application.status)}">${escapeHtml(application.status)}</span></td>
+			<td>${action}</td>
+		</tr>`;
+	}).join('');
+}
 
 function escapeHtml(value = '') {
 	return String(value).replace(/[&<>"']/g, (character) => ({
@@ -77,9 +114,12 @@ async function loadApplications() {
 	}
 
 	applications = data ?? [];
-	pendingCount.textContent = String(applications.filter((application) => application.status === 'pending').length);
+	const pendingApplications = applications.filter((application) => application.status === 'pending').length;
+	pendingCount.textContent = String(pendingApplications);
+	overviewPendingAppCount.textContent = String(pendingApplications);
 	loadStatus.textContent = `${applications.length} application${applications.length === 1 ? '' : 's'}`;
 	renderApplications();
+	renderOverviewApplications();
 }
 
 async function reviewApplication(button) {
@@ -162,8 +202,15 @@ async function enrollStudent(event) {
 }
 
 if (dashboardAuthorized) {
+	loadOverviewAccountCounts();
 	statusFilter.addEventListener('change', renderApplications);
 	searchInput.addEventListener('input', renderApplications);
+	dashboard.addEventListener('click', (event) => {
+		if (event.target.closest('[data-open-pending-applications]')) {
+			statusFilter.value = 'pending';
+			renderApplications();
+		}
+	});
 	applicationsBody.addEventListener('click', (event) => {
 		const reviewButton = event.target.closest('[data-review]');
 		if (reviewButton) reviewApplication(reviewButton);

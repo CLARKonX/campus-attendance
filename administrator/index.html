@@ -26,16 +26,16 @@
                 <section data-section-panel="overview">
                     <div class="admin-page-heading"><div><p class="eyebrow">ADMINISTRATION</p><h1>University system overview.</h1><p class="page-lede">Review access requests and manage university records.</p></div><button class="primary-button compact-button" type="button" data-open-dialog="user-dialog">Add user <span aria-hidden="true">+</span></button></div>
                     <div class="metric-grid">
-                        <article class="metric"><span>Student accounts</span><strong>--</strong><small>Account data not loaded</small></article>
-                        <article class="metric"><span>Lecturer accounts</span><strong>--</strong><small>Account data not loaded</small></article>
-                        <article class="metric"><span>Pending applications</span><strong>--</strong><small>Review queue not loaded</small></article>
+                        <button class="metric" type="button" data-section="users"><span>Student accounts</span><strong id="overview-student-count">--</strong><small>View student accounts</small></button>
+                        <button class="metric" type="button" data-section="users"><span>Lecturer accounts</span><strong id="overview-lecturer-count">--</strong><small>View lecturer accounts</small></button>
+                        <button class="metric" type="button" data-section="applications" data-open-pending-applications><span>Pending applications</span><strong id="overview-pending-app-count">--</strong><small>Review pending applications</small></button>
                     </div>
                     <div class="admin-action-grid">
                         <button class="action-tile" type="button" data-section="applications"><span class="tile-icon" aria-hidden="true">✓</span><span><strong>Review lecturer applications</strong><small>Approve or reject access requests</small></span><span aria-hidden="true">→</span></button>
                         <button class="action-tile" type="button" data-section="users"><span class="tile-icon" aria-hidden="true">♙</span><span><strong>Manage accounts</strong><small>Review student and lecturer accounts</small></span><span aria-hidden="true">→</span></button>
                         <button class="action-tile" type="button" data-section="courses"><span class="tile-icon" aria-hidden="true">▤</span><span><strong>Manage courses</strong><small>Maintain the university course list</small></span><span aria-hidden="true">→</span></button>
                     </div>
-                    <section class="admin-content-section"><div class="section-heading"><div><p class="eyebrow">ACCESS REVIEW</p><h2>Lecturer applications</h2></div><button class="text-button" type="button" data-section="applications">Open queue <span aria-hidden="true">→</span></button></div><div class="empty-state admin-empty"><h2>No application data loaded</h2><p>New lecturer applications will appear here when administrator access is connected.</p></div></section>
+                    <section class="admin-content-section"><div class="section-heading"><div><p class="eyebrow">ACCESS REVIEW</p><h2>Recent lecturer applications</h2></div><button class="text-button" type="button" data-section="applications">Open queue <span aria-hidden="true">→</span></button></div><div class="table-scroll"><table class="admin-table"><thead><tr><th>Applicant</th><th>Department</th><th>Submitted</th><th>Status</th><th>Review</th></tr></thead><tbody id="overview-applications-body"><tr><td class="table-empty" colspan="5"><strong>Loading applications</strong><span>Fetching the latest access requests.</span></td></tr></tbody></table></div></section>
                 </section>
                 <section data-section-panel="applications" hidden>
                     <div class="admin-page-heading"><div><p class="eyebrow">ADMINISTRATION</p><h1>Lecturer applications</h1><p class="page-lede">Review applicant details and decide whether lecturer access should be granted.</p></div><span class="admin-count">Pending <strong id="pending-app-count">--</strong></span></div>

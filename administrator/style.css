@@ -11,6 +11,9 @@
 .admin-page-heading h1 { margin-bottom: 7px; font-size: 34px; }
 .admin-page-heading .page-lede { max-width: 620px; margin: 0; color: var(--muted); font-size: 13px; }
 .admin-action-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 28px 0; }
+button.metric { width: 100%; color: var(--ink); text-align: left; font: inherit; cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
+button.metric:hover { border-color: #d3b88f; background: #fffdfa; }
+button.metric:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .action-tile { min-height: 93px; display: grid; grid-template-columns: 38px 1fr auto; gap: 11px; align-items: center; padding: 14px; border: 1px solid var(--line); color: var(--ink); background: white; text-align: left; }
 .action-tile:hover { border-color: #d3b88f; background: #fffdfa; }
 .tile-icon { width: 36px; height: 36px; display: grid; place-items: center; color: var(--green-dark); background: var(--green-soft); font-size: 18px; }
