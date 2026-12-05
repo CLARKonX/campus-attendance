@@ -16,11 +16,17 @@ const notice = document.querySelector('#notice');
 const courseBody = document.querySelector('#admin-courses-body');
 const courseStatus = document.querySelector('#admin-course-status');
 const courseSearch = document.querySelector('#admin-course-search');
+const usersBody = document.querySelector('#admin-users-body');
+const userTypeFilter = document.querySelector('#user-type-filter');
+const userSearch = document.querySelector('#user-search');
+const userLoadStatus = document.querySelector('#user-load-status');
 const enrollmentForm = document.querySelector('#admin-enrollment-form');
 const enrollmentDialog = document.querySelector('#enrollment-dialog');
 
 let applications = [];
 let courses = [];
+let users = [];
+let studentMatricNumbers = new Map();
 let noticeTimeout;
 
 async function loadOverviewAccountCounts() {
@@ -162,6 +168,60 @@ function renderCourses() {
 	</tr>`).join('');
 }
 
+function renderUsers() {
+	const selectedType = userTypeFilter.value;
+	const query = userSearch.value.trim().toLowerCase();
+	const filteredUsers = users.filter((user) => {
+		const matric = studentMatricNumbers.get(user.id) ?? '';
+		const matchesType = selectedType === 'all' || user.role === selectedType;
+		const matchesQuery = !query || `${user.full_name} ${user.email} ${matric}`.toLowerCase().includes(query);
+		return matchesType && matchesQuery;
+	});
+
+	userLoadStatus.textContent = `${filteredUsers.length} of ${users.length} account${users.length === 1 ? '' : 's'}`;
+	if (!filteredUsers.length) {
+		const hasFilters = selectedType !== 'all' || query;
+		usersBody.innerHTML = `<tr><td class="table-empty" colspan="5"><strong>${hasFilters ? 'No matching accounts' : 'No user accounts found'}</strong><span>${hasFilters ? 'Change the account type or search text.' : 'Accounts will appear here when registered.'}</span></td></tr>`;
+		return;
+	}
+
+	usersBody.replaceChildren(...filteredUsers.map((user) => {
+		const row = document.createElement('tr');
+		const matric = studentMatricNumbers.get(user.id);
+		const status = user.role === 'lecturer' ? user.lecturer_status ?? 'approved' : 'active';
+		const identity = user.role === 'student' && matric ? `${user.email} · ${matric}` : user.email;
+		const created = new Date(user.created_at).toLocaleDateString();
+		const values = [user.full_name, user.role, identity, status, created];
+		for (const value of values) {
+			const cell = document.createElement('td');
+			cell.textContent = value;
+			row.append(cell);
+		}
+		return row;
+	}));
+}
+
+async function loadUsers() {
+	userLoadStatus.textContent = 'Loading account records';
+	const [profileResult, studentResult] = await Promise.all([
+		supabase.from('profiles').select('id, full_name, email, role, lecturer_status, created_at').order('created_at', { ascending: false }),
+		supabase.from('students').select('user_id, matric_number')
+	]);
+	if (profileResult.error) {
+		usersBody.innerHTML = '<tr><td class="table-empty" colspan="5"><strong>Could not load user accounts</strong><span>Check your administrator role and database permissions.</span></td></tr>';
+		userLoadStatus.textContent = 'Unable to load accounts';
+		showNotice('User accounts could not be loaded.', 'error');
+		return;
+	}
+	if (studentResult.error) {
+		showNotice('Student matriculation numbers could not be loaded.', 'error');
+	}
+
+	users = profileResult.data ?? [];
+	studentMatricNumbers = new Map((studentResult.data ?? []).map((student) => [student.user_id, student.matric_number]));
+	renderUsers();
+}
+
 async function loadCourses() {
 	courseStatus.textContent = 'Loading course records';
 	const { data, error } = await supabase.from('courses')
@@ -203,6 +263,8 @@ async function enrollStudent(event) {
 
 if (dashboardAuthorized) {
 	loadOverviewAccountCounts();
+	userTypeFilter.addEventListener('change', renderUsers);
+	userSearch.addEventListener('input', renderUsers);
 	statusFilter.addEventListener('change', renderApplications);
 	searchInput.addEventListener('input', renderApplications);
 	dashboard.addEventListener('click', (event) => {
@@ -226,4 +288,5 @@ if (dashboardAuthorized) {
 	enrollmentForm.addEventListener('submit', enrollStudent);
 	loadApplications();
 	loadCourses();
+	loadUsers();
 }
