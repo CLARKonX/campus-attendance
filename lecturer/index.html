@@ -59,10 +59,11 @@
                     <div class="table-scroll"><table class="role-table"><thead><tr><th>Student name</th><th>Matriculation number</th><th>Submitted at</th><th>Decision</th></tr></thead><tbody id="verification-body"><tr><td class="table-empty" colspan="4"><strong>No attendance submissions</strong><span>Student records will appear here when a session is selected.</span></td></tr></tbody></table></div>
                 </section>
                 <section data-section-panel="reports" hidden>
-                    <div class="role-page-heading"><div><p class="eyebrow">LECTURER PORTAL</p><h1>Attendance reports</h1><p class="page-lede">Prepare course attendance summaries from verified records.</p></div><button class="secondary-button" type="button" disabled title="Available when attendance records are connected">Export report</button></div>
-                    <div class="report-filters"><label>Course<select><option value="">Select a course</option></select></label><label>From<input type="date"></label><label>To<input type="date"></label><button class="secondary-button" type="button" disabled>Apply filters</button></div>
-                    <div class="report-summary"><span>Verified attendance rate</span><strong>--</strong><span>Only approved or automatically recorded attendance counts.</span></div>
-                    <div class="empty-state lecturer-empty"><h2>No report data</h2><p>Reports will be available when verified attendance records are connected.</p></div>
+                    <div class="role-page-heading"><div><p class="eyebrow">LECTURER PORTAL</p><h1>Attendance reports</h1><p class="page-lede">Review verified attendance for completed sessions.</p></div><button class="secondary-button" id="export-report" type="button" disabled>Export CSV</button></div>
+                        <form class="report-filters" id="report-form"><label>Course<select id="report-course" required><option value="">Select a course</option></select></label><label>From<input id="report-from" type="date"></label><label>To<input id="report-to" type="date"></label><button class="secondary-button" id="apply-report-filters" type="submit">Apply filters</button></form>
+                        <div class="report-summary"><span>Verified attendance rate</span><strong id="report-rate">--</strong><span id="report-summary-detail">Choose a course and apply filters. Pending and rejected submissions are excluded.</span></div>
+                        <div class="table-scroll"><table class="role-table"><thead><tr><th>Session date</th><th>Verification</th><th>Attended</th><th>Enrolled</th><th>Attendance</th></tr></thead><tbody id="report-table-body"><tr><td class="table-empty" colspan="5"><strong>No report loaded</strong><span>Choose a course and apply filters.</span></td></tr></tbody></table></div>
+                        <p class="toolbar-note" id="report-status" role="status">Reports include completed sessions only.</p>
                 </section>
             </main>
         </div>
