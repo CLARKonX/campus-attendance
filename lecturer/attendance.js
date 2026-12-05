@@ -7,6 +7,7 @@ export function initializeAttendanceDashboard({ supabase, getCourses, showNotice
     const sessionCourseFilter = document.querySelector('#session-course-filter');
     const sessionStatusFilter = document.querySelector('#session-status-filter');
     const sessionsBody = document.querySelector('#sessions-body');
+    const recentSessionsBody = document.querySelector('#recent-sessions-body');
     const sessionLoadStatus = document.querySelector('#session-load-status');
     const sessionSummary = document.querySelector('#active-session-summary');
     const qrDialog = document.querySelector('#session-qr-dialog');
@@ -90,6 +91,27 @@ export function initializeAttendanceDashboard({ supabase, getCourses, showNotice
         sessionSummary.innerHTML = `<span class="session-status-dot session-status-live"></span><div><strong>${escapeHtml(course.course_code)} · ${escapeHtml(course.course_title)}</strong><p>Session active · ${remainingText} · ${activeSession.manual_verification ? 'Manual verification on' : 'Automatic attendance'}</p></div>`;
     }
 
+    function renderRecentSessions() {
+        const recentSessions = sessions.slice(0, 5);
+        if (!recentSessions.length) {
+            recentSessionsBody.innerHTML = '<tr><td class="table-empty" colspan="4"><strong>No sessions yet</strong><span>Start an attendance session to see it here.</span></td></tr>';
+            return;
+        }
+
+        recentSessionsBody.innerHTML = recentSessions.map((session) => {
+            const state = getSessionState(session);
+            const action = state === 'active'
+                ? `<button class="session-action-button" data-view-recent-qr="${escapeHtml(session.id)}" type="button">View QR</button>`
+                : '<span class="toolbar-note">—</span>';
+            return `<tr>
+                <td><strong>${escapeHtml(session.courses.course_code)}</strong><span class="course-subtitle">${escapeHtml(session.courses.course_title)}</span></td>
+                <td>${escapeHtml(formatDate(session.started_at))}</td>
+                <td><span class="session-state session-state-${state}">${state}</span></td>
+                <td>${action}</td>
+            </tr>`;
+        }).join('');
+    }
+
     async function loadSessions() {
         sessionLoadStatus.textContent = 'Loading sessions';
         const { data, error } = await supabase.from('attendance_sessions')
@@ -103,6 +125,7 @@ export function initializeAttendanceDashboard({ supabase, getCourses, showNotice
         }
         sessions = data ?? [];
         renderSessions();
+        renderRecentSessions();
         populateVerificationSessions();
         await onOverviewChange();
     }
@@ -285,6 +308,12 @@ export function initializeAttendanceDashboard({ supabase, getCourses, showNotice
         }
         const closeButton = event.target.closest('[data-close-session]');
         if (closeButton) closeSession(closeButton.dataset.closeSession);
+    });
+    recentSessionsBody.addEventListener('click', (event) => {
+        const qrButton = event.target.closest('[data-view-recent-qr]');
+        if (!qrButton) return;
+        const session = sessions.find((item) => item.id === qrButton.dataset.viewRecentQr);
+        if (session && getSessionState(session) === 'active') showQr(session);
     });
     sessionCourseFilter.addEventListener('change', renderSessions);
     sessionStatusFilter.addEventListener('change', renderSessions);
