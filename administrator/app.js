@@ -22,6 +22,11 @@ const userSearch = document.querySelector('#user-search');
 const userLoadStatus = document.querySelector('#user-load-status');
 const enrollmentForm = document.querySelector('#admin-enrollment-form');
 const enrollmentDialog = document.querySelector('#enrollment-dialog');
+const userForm = document.querySelector('#admin-user-form');
+const newUserRole = document.querySelector('#admin-new-user-role');
+const studentMatricField = document.querySelector('#admin-student-matric-field');
+const lecturerEmailField = document.querySelector('#admin-lecturer-email-field');
+const lecturerDepartmentField = document.querySelector('#admin-lecturer-department-field');
 
 let applications = [];
 let courses = [];
@@ -239,6 +244,49 @@ async function loadCourses() {
 	renderCourses();
 }
 
+function updateNewUserFields() {
+	const role = newUserRole.value;
+	const isStudent = role === 'student';
+	const isLecturer = role === 'lecturer';
+	studentMatricField.hidden = !isStudent;
+	lecturerEmailField.hidden = !isLecturer;
+	lecturerDepartmentField.hidden = !isLecturer;
+	studentMatricField.querySelector('input').required = isStudent;
+	lecturerEmailField.querySelector('input').required = isLecturer;
+	lecturerDepartmentField.querySelector('input').required = isLecturer;
+}
+
+async function createAdminUser(event) {
+	event.preventDefault();
+	const submit = userForm.querySelector('button[type="submit"]');
+	submit.disabled = true;
+	try {
+		const values = Object.fromEntries(new FormData(userForm).entries());
+		const { data, error } = await supabase.functions.invoke('admin-create-user', {
+			body: {
+				role: values.role,
+				fullName: values.fullName,
+				matriculation: values.matriculation,
+				email: values.email,
+				department: values.department,
+				password: values.password
+			}
+		});
+		if (error) throw error;
+		if (!data?.success) throw new Error(data?.error || 'Account could not be created');
+		document.querySelector('#user-dialog').close();
+		userForm.reset();
+		updateNewUserFields();
+		showNotice(`${values.role === 'student' ? 'Student' : 'Lecturer'} account created.`, 'success');
+		await loadUsers();
+		await loadOverviewAccountCounts();
+	} catch (error) {
+		showNotice(error.message || 'Account could not be created.', 'error');
+	} finally {
+		submit.disabled = false;
+	}
+}
+
 async function enrollStudent(event) {
 	event.preventDefault();
 	const submit = enrollmentForm.querySelector('button[type="submit"]');
@@ -263,6 +311,9 @@ async function enrollStudent(event) {
 
 if (dashboardAuthorized) {
 	loadOverviewAccountCounts();
+	updateNewUserFields();
+	newUserRole.addEventListener('change', updateNewUserFields);
+	userForm.addEventListener('submit', createAdminUser);
 	userTypeFilter.addEventListener('change', renderUsers);
 	userSearch.addEventListener('input', renderUsers);
 	statusFilter.addEventListener('change', renderApplications);
