@@ -272,7 +272,17 @@ async function createAdminUser(event) {
 				password: values.password
 			}
 		});
-		if (error) throw error;
+		if (error) {
+			let functionMessage = '';
+			try {
+				const response = error.context;
+				if (response && typeof response.json === 'function') {
+					const result = await response.json();
+					functionMessage = result?.error || '';
+				}
+			} catch {}
+			throw new Error(functionMessage || error.message || 'Account could not be created');
+		}
 		if (!data?.success) throw new Error(data?.error || 'Account could not be created');
 		document.querySelector('#user-dialog').close();
 		userForm.reset();
