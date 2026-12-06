@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Campus Attendance logo</title>
+  <rect width="64" height="64" rx="8" fill="#327e7b"/>
+  <g fill="none" stroke="#f7fbf9" stroke-width="6" stroke-linecap="square">
+    <path d="M13 26V13h13"/>
+    <path d="M38 13h13v13"/>
+  </g>
+  <rect x="17" y="17" width="8" height="8" rx="1" fill="#c9e4dc"/>
+  <rect x="39" y="17" width="8" height="8" rx="1" fill="#c9e4dc"/>
+  <circle cx="21" cy="43" r="4" fill="#c9e4dc"/>
+  <circle cx="43" cy="43" r="4" fill="#c9e4dc"/>
+  <path d="M27 41l7 7 15-16" fill="none" stroke="#f0c89d" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

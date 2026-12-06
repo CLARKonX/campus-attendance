@@ -52,7 +52,7 @@ select option:hover, select option:checked { color: #315e49; background-color: v
 .intro-panel { display: flex; flex-direction: column; justify-content: space-between; min-height: 100vh; padding: 42px clamp(32px, 6vw, 88px); color: #f2f8f6; background: radial-gradient(ellipse at 12% 90%, rgba(139, 195, 183, .18), transparent 37%), linear-gradient(145deg, #327e7b 0%, #245e62 62%, #214b55 100%); }
 .wordmark { display: inline-flex; width: fit-content; align-items: center; gap: 9px; color: inherit; text-decoration: none; font-family: 'Manrope', sans-serif; font-size: 15px; font-weight: 800; }
 .wordmark > span:last-child { margin-left: -7px; color: #c9e4dc; }
-.mark { width: 29px; height: 29px; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.55); font-size: 15px; }
+.mark { width: 29px; height: 29px; display: block; object-fit: contain; }
 .intro-copy { max-width: 470px; margin: 6vh 0 11vh; }
 .eyebrow { margin: 0 0 13px; color: #87958f; font-size: 11px; font-weight: 700; letter-spacing: 1px; }
 .intro-panel .eyebrow { color: #c0ddd5; }
