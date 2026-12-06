@@ -31,10 +31,10 @@ Deno.serve(async (request) => {
       .from('profiles')
       .select('role')
       .eq('id', callerId)
-      .single();
+      .maybeSingle();
 
     if (callerError || caller?.role !== 'administrator') {
-      throw new Error(`Administrator access required (profile role: ${caller?.role ?? 'missing'})`);
+      throw new Error(`Administrator access required (caller uid: ${callerId}; profile role: ${caller?.role ?? 'missing'})`);
     }
 
     const body = await request.json();
