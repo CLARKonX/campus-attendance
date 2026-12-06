@@ -189,7 +189,7 @@ function renderUsers() {
 		const row = document.createElement('tr');
 		const matric = studentMatricNumbers.get(user.id);
 		const status = user.role === 'lecturer' ? user.lecturer_status ?? 'approved' : 'active';
-		const identity = user.role === 'student' && matric ? `${user.email} · ${matric}` : user.email;
+		const identity = user.role === 'student' ? (matric || 'Matric unavailable') : user.email;
 		const created = new Date(user.created_at).toLocaleDateString();
 		const values = [user.full_name, user.role, identity, status, created];
 		for (const value of values) {
