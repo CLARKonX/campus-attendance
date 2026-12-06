@@ -113,4 +113,16 @@ select option:hover, select option:checked { color: #315e49; background-color: v
     .intro-foot { display: none; }
     .auth-panel { width: 100%; padding: 32px 24px 42px; }
     .panel-heading h2 { font-size: 25px; }
+    .tabs { gap: 2px; }
+    .tab { min-height: 44px; }
+    .form-stack input, .primary-button, .secondary-button { min-height: 46px; }
+}
+
+@media (max-width: 420px) {
+    .intro-panel { padding-inline: 18px; }
+    .intro-copy h1 { font-size: 34px; }
+    .auth-panel { padding-inline: 18px; }
+    .tabs { grid-template-columns: 1fr; }
+    .tab { width: 100%; }
+    .panel-heading { margin-bottom: 20px; }
 }

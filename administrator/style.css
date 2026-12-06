@@ -59,6 +59,14 @@ button.metric:focus-visible { outline: 2px solid var(--green); outline-offset: 2
 }
 
 @media (max-width: 560px) {
-    .admin-page-heading h1 { font-size: 28px; }
+    .admin-page-heading h1 { font-size: 26px; line-height: 1.12; }
     .admin-page-heading > .primary-button { width: 100%; }
+    .admin-toolbar input,
+    .admin-toolbar select { min-height: 46px; }
+    .application-actions { width: 100%; }
+    .application-actions button,
+    .application-actions .enroll-student-button { flex: 1; min-height: 44px; }
+    .review-actions { width: 100%; }
+    .review-actions button { flex: 1; min-height: 44px; }
+    .admin-count { width: fit-content; }
 }

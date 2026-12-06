@@ -55,12 +55,29 @@
 @media (max-width: 760px) {
     .student-page-heading { align-items: flex-start; flex-direction: column; }
     .student-page-heading h1 { font-size: 29px; }
-    .student-page-heading > .primary-button { width: 100%; }
+    .student-page-heading > .primary-button,
+    .student-page-heading > .secondary-button { width: 100%; }
     .student-toolbar { align-items: stretch; flex-direction: column; }
     .student-toolbar label, .history-toolbar label { min-width: 0; }
+    .student-toolbar input, .student-toolbar select { min-height: 46px; }
     .toolbar-note { margin: 0; }
     .scan-layout { grid-template-columns: 1fr; }
     .scanner-panel, .scan-guidance { padding: 16px; }
-    .camera-stage, .camera-stage video { min-height: 245px; }
+    .scanner-heading { align-items: flex-start; }
+    .camera-stage, .camera-stage video { height: clamp(230px, 55vh, 380px); min-height: 230px; }
+    .scanner-actions { display: grid; grid-template-columns: 1fr; }
+    .scanner-actions button { width: 100%; min-height: 46px; }
     .student-table { min-width: 620px; }
+}
+
+@media (max-width: 560px) {
+    .student-page-heading h1 { font-size: 26px; line-height: 1.12; }
+    .student-page-heading .page-lede { font-size: 12px; line-height: 1.55; }
+    .student-toolbar { margin: 18px 0 12px; }
+    .student-empty { min-height: 130px; padding: 20px 12px; }
+    .scanner-heading h2, .scan-guidance h2 { font-size: 16px; }
+    .scanner-live-indicator { max-width: 92px; text-align: right; white-space: normal; }
+    .camera-stage, .camera-stage video { height: 260px; }
+    .corner-top-left, .corner-bottom-left { left: 18%; }
+    .corner-top-right, .corner-bottom-right { right: 18%; }
 }

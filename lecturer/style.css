@@ -88,11 +88,26 @@ button.metric:focus-visible { outline: 2px solid var(--green); outline-offset: 2
 }
 
 @media (max-width: 560px) {
-    .role-page-heading h1 { font-size: 28px; }
-    .role-page-heading > .primary-button { width: 100%; }
+    .role-page-heading h1 { font-size: 26px; line-height: 1.12; }
+    .role-page-heading > .primary-button,
+    .role-page-heading > .secondary-button,
+    .filter-select { width: 100%; }
+    .role-toolbar input,
+    .role-toolbar select,
+    .report-filters input,
+    .report-filters select,
+    .filter-select select { min-height: 46px; }
     .verification-toolbar { align-items: flex-start; flex-direction: column; }
     .status-tabs { width: 100%; }
-    .status-tab { flex: 1; padding-inline: 5px; }
-    .verification-counts article { padding: 12px; }
+    .status-tab { flex: 1; min-height: 44px; padding-inline: 5px; }
+    .verification-counts { gap: 6px; }
+    .verification-counts article { min-height: 82px; padding: 10px; }
+    .verification-counts strong { font-size: 21px; }
     .report-filters { padding: 12px; }
+    .report-filters button { width: 100%; }
+    .report-summary strong { font-size: 20px; }
+    .session-row-actions { min-width: 112px; }
+    .session-action-button, .session-close-button { min-height: 40px; }
+    .qr-dialog { width: calc(100% - 16px); padding: 16px; }
+    .qr-display { width: min(280px, 100%); }
 }

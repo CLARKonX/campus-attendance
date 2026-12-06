@@ -220,20 +220,37 @@ button:disabled { cursor: wait; opacity: .65; }
 .dialog-heading .icon-button { flex: 0 0 34px; transform: none; font-size: 22px; }
 
 @media (max-width: 760px) {
+    .dashboard-header { position: sticky; top: 0; z-index: 20; min-height: 64px; padding-inline: 16px; }
     .dashboard-layout { grid-template-columns: 1fr; }
-    .side-nav { display: flex; gap: 5px; overflow-x: auto; padding: 10px 16px; border-right: 0; border-bottom: 1px solid var(--line); }
+    .side-nav { position: sticky; top: 64px; z-index: 15; display: flex; gap: 5px; overflow-x: auto; padding: 8px 16px; border-right: 0; border-bottom: 1px solid var(--line); scrollbar-width: thin; }
     .nav-caption { display: none; }
-    .nav-link { width: auto; flex: 0 0 auto; margin: 0; padding: 9px 11px; border: 0; border-bottom: 2px solid transparent; white-space: nowrap; }
+    .nav-link { min-height: 44px; width: auto; flex: 0 0 auto; display: inline-flex; align-items: center; margin: 0; padding: 9px 12px; border: 0; border-bottom: 2px solid transparent; white-space: nowrap; }
     .nav-link.is-current { border-bottom-color: var(--green); }
-    .dashboard-layout > .dashboard-main { padding: 30px 20px; }
+    .dashboard-layout > .dashboard-main { padding: 24px 16px 36px; }
+    .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .table-scroll { overscroll-behavior-inline: contain; scrollbar-width: thin; }
+    .table-scroll table { min-width: 620px; }
+    .app-dialog { width: calc(100% - 24px); max-height: calc(100dvh - 24px); margin: auto; overflow-y: auto; }
 }
 
 @media (max-width: 560px) {
+    .dashboard-header { min-height: 58px; }
+    .dashboard-header .wordmark { min-width: 0; gap: 6px; font-size: 12px; }
+    .dashboard-header .mark { width: 25px; height: 25px; flex: 0 0 25px; }
+    .dashboard-header .wordmark > span:last-child { display: none; }
+    .dashboard-header .user-name { display: none; }
+    .dashboard-header .header-exit { min-height: 44px; padding-inline: 8px; }
+    .side-nav { top: 58px; padding-inline: 10px; }
+    .dashboard-layout > .dashboard-main { padding: 20px 12px 32px; }
     .metric-grid { grid-template-columns: 1fr; gap: 8px; margin: 20px 0; }
-    .metric { min-height: 98px; }
+    .metric { min-height: 92px; }
     .section-heading, .section-title-row { align-items: flex-start; flex-direction: column; gap: 12px; }
     .section-title-row { flex-direction: row; align-items: center; }
-    .compact-button { min-width: 0; padding: 10px; }
+    .section-heading h2 { font-size: 18px; }
+    .compact-button { min-width: 0; min-height: 44px; padding: 10px 12px; }
+    .primary-button, .secondary-button { min-height: 44px; }
     .dashboard-main > section > h1 { font-size: 28px; }
-    .app-dialog { padding: 19px; }
+    .app-dialog { width: calc(100% - 16px); max-height: calc(100dvh - 16px); padding: 16px; }
+    .dialog-heading h2 { font-size: 19px; }
+    .app-dialog input, .app-dialog select { min-height: 46px; }
 }
