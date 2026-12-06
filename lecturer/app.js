@@ -18,11 +18,13 @@ const exportReportButton = document.querySelector('#export-report');
 const reportRate = document.querySelector('#report-rate');
 const reportSummaryDetail = document.querySelector('#report-summary-detail');
 const reportTableBody = document.querySelector('#report-table-body');
+const reportStudentsBody = document.querySelector('#report-students-body');
 const reportStatus = document.querySelector('#report-status');
 
 let courses = [];
 let enrollmentCounts = {};
 let reportRows = [];
+let reportStudentRows = [];
 let noticeTimeout;
 
 function setOverviewMetric(id, value, note) {
@@ -108,11 +110,12 @@ function renderReport() {
 	reportSummaryDetail.textContent = reportRows.length
 		? `${reportRows.length} completed session${reportRows.length === 1 ? '' : 's'} · ${totalAttended} of ${totalEnrolled} eligible student-session attendances`
 		: 'No completed sessions match this course and date range.';
-	reportStatus.textContent = `${reportRows.length} completed session${reportRows.length === 1 ? '' : 's'}`;
-	exportReportButton.disabled = reportRows.length === 0;
+	reportStatus.textContent = `${reportRows.length} completed session${reportRows.length === 1 ? '' : 's'} · ${reportStudentRows.length} verified student${reportStudentRows.length === 1 ? '' : 's'}`;
+	exportReportButton.disabled = reportStudentRows.length === 0;
 
 	if (!reportRows.length) {
 		reportTableBody.innerHTML = '<tr><td class="table-empty" colspan="5"><strong>No completed sessions in this range</strong><span>Try a different course or date range.</span></td></tr>';
+		renderReportStudents();
 		return;
 	}
 
@@ -135,6 +138,25 @@ function renderReport() {
 		}
 		return tableRow;
 	}));
+
+	renderReportStudents();
+}
+
+function renderReportStudents() {
+	if (!reportStudentRows.length) {
+		reportStudentsBody.innerHTML = '<tr><td class="table-empty" colspan="5"><strong>No verified students found</strong><span>Students will appear here after they submit or are approved for a completed session.</span></td></tr>';
+		return;
+	}
+
+	reportStudentsBody.innerHTML = reportStudentRows.map((row) => `
+		<tr>
+			<td>${escapeHtml(row.sessionDate)}</td>
+			<td><strong>${escapeHtml(row.student_full_name ?? 'Name unavailable')}</strong></td>
+			<td>${escapeHtml(row.student_matric_number ?? 'Matric unavailable')}</td>
+			<td><span class="session-state session-state-${escapeHtml(row.status)}">${escapeHtml(row.status)}</span></td>
+			<td>${escapeHtml(new Date(row.submitted_at).toLocaleString())}</td>
+		</tr>
+	`).join('');
 }
 
 function localDateStart(value) {
@@ -171,13 +193,31 @@ async function loadReport(event) {
 		});
 		if (error) throw error;
 		reportRows = data ?? [];
+
+		const sessionIds = reportRows.map((row) => row.session_id);
+		reportStudentRows = [];
+		if (sessionIds.length) {
+			const { data: records, error: recordsError } = await supabase.from('attendance_records')
+				.select('session_id, status, submitted_at, student_full_name, student_matric_number')
+				.in('session_id', sessionIds)
+				.in('status', ['recorded', 'approved'])
+				.order('submitted_at');
+			if (recordsError) throw recordsError;
+			const sessionDates = new Map(reportRows.map((row) => [row.session_id, new Date(row.session_started_at).toLocaleString()]));
+			reportStudentRows = (records ?? []).map((row) => ({
+				...row,
+				sessionDate: sessionDates.get(row.session_id) ?? 'Unknown session'
+			}));
+		}
 		renderReport();
 	} catch (error) {
 		reportRows = [];
+		reportStudentRows = [];
 		reportRate.textContent = '--';
 		reportSummaryDetail.textContent = 'The report could not be loaded.';
 		reportStatus.textContent = 'Apply migration 007 and try again';
 		reportTableBody.innerHTML = '<tr><td class="table-empty" colspan="5"><strong>Report could not be loaded</strong><span>Check that migration 007 has been applied and try again.</span></td></tr>';
+		reportStudentsBody.innerHTML = '<tr><td class="table-empty" colspan="5"><strong>Student records unavailable</strong><span>The report could not be loaded.</span></td></tr>';
 		exportReportButton.disabled = true;
 		showNotice(error.message || 'Attendance report could not be loaded.', 'error');
 	} finally {
@@ -192,24 +232,28 @@ function csvCell(value) {
 }
 
 function exportReport() {
-	if (!reportRows.length) return;
+	if (!reportStudentRows.length) return;
 	const course = courses.find((item) => item.id === reportCourse.value);
 	const rows = [
-		['Course', course?.course_code ?? '', 'Title', course?.course_title ?? ''],
-		['Session date', 'Verification', 'Attended', 'Enrolled', 'Attendance rate'],
-		...reportRows.map((row) => [
-			new Date(row.session_started_at).toISOString(),
-			row.manual_verification ? 'Manual' : 'Automatic',
-			row.attended_count,
-			row.enrolled_count,
-			`${Number(row.attendance_percentage).toFixed(2)}%`
-		])
+		['Course', 'Course title', 'Session date', 'Student name', 'Matriculation number', 'Status', 'Submitted at'],
+		...reportStudentRows.map((row) => {
+			const session = reportRows.find((item) => item.session_id === row.session_id);
+			return [
+				course?.course_code ?? '',
+				course?.course_title ?? '',
+				session ? new Date(session.session_started_at).toISOString() : '',
+				row.student_full_name ?? '',
+				row.student_matric_number ?? '',
+				row.status,
+				row.submitted_at ? new Date(row.submitted_at).toISOString() : ''
+			];
+		})
 	];
 	const csv = rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
 	const downloadUrl = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
 	const link = document.createElement('a');
 	link.href = downloadUrl;
-	link.download = `${(course?.course_code ?? 'course').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-attendance-report.csv`;
+	link.download = `${(course?.course_code ?? 'course').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-student-attendance.csv`;
 	document.body.append(link);
 	link.click();
 	link.remove();
@@ -263,6 +307,8 @@ if (dashboardAuthorized) {
 	reportForm.addEventListener('change', () => {
 		exportReportButton.disabled = true;
 		reportStatus.textContent = 'Apply filters to update the report';
+		reportStudentRows = [];
+		reportStudentsBody.innerHTML = '<tr><td class="table-empty" colspan="5"><strong>Filters changed</strong><span>Apply the filters to reload student records.</span></td></tr>';
 	});
 	exportReportButton.addEventListener('click', exportReport);
 	courseForm.addEventListener('submit', async (event) => {

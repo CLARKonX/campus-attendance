@@ -64,6 +64,7 @@ button.metric:focus-visible { outline: 2px solid var(--green); outline-offset: 2
 .report-summary span:first-child { font-size: 12px; font-weight: 700; }
 .report-summary strong { font-family: 'Manrope', sans-serif; font-size: 22px; }
 .report-summary span:last-child { margin-left: auto; color: var(--muted); font-size: 11px; }
+.report-students-heading { margin-top: 28px; }
 .app-dialog .check-row { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid var(--line); background: #f8faf8; }
 .app-dialog .check-row input { width: 17px; min-height: 17px; flex: 0 0 17px; margin: 1px 0 0; accent-color: var(--green); }
 .check-row span strong, .check-row span small { display: block; }
