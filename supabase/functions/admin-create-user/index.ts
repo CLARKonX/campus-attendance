@@ -34,7 +34,7 @@ Deno.serve(async (request) => {
       .single();
 
     if (callerError || caller?.role !== 'administrator') {
-      throw new Error('Administrator access required');
+      throw new Error(`Administrator access required (profile role: ${caller?.role ?? 'missing'})`);
     }
 
     const body = await request.json();
