@@ -13,13 +13,14 @@ export function initializeAttendanceDashboard({ supabase, getCourses, showNotice
     const qrDialog = document.querySelector('#session-qr-dialog');
     const qrCanvas = document.querySelector('#session-qr-canvas');
     const verificationSession = document.querySelector('#verification-session');
+    const activateManualButton = document.querySelector('#activate-manual-verification');
     const verificationBody = document.querySelector('#verification-body');
     const verificationStatus = document.querySelector('#verification-load-status');
     const statusButtons = document.querySelectorAll('[data-record-status]');
 
     let sessions = [];
     let records = [];
-    let selectedRecordStatus = 'pending';
+    let selectedRecordStatus = 'all';
     let countdownTimer;
 
     function escapeHtml(value = '') {
@@ -161,15 +162,32 @@ export function initializeAttendanceDashboard({ supabase, getCourses, showNotice
     }
 
     function populateVerificationSessions() {
-        const reviewable = sessions.filter((session) => session.manual_verification);
-        verificationSession.innerHTML = '<option value="">Choose a session</option>' + reviewable.map((session) =>
+        const selectedId = verificationSession.value;
+        verificationSession.innerHTML = '<option value="">Choose a session</option>' + sessions.map((session) =>
             `<option value="${escapeHtml(session.id)}">${escapeHtml(session.courses.course_code)} · ${escapeHtml(formatDate(session.started_at))}</option>`
         ).join('');
+        if (sessions.some((session) => session.id === selectedId)) verificationSession.value = selectedId;
+        updateManualVerificationButton();
+    }
+
+    function updateManualVerificationButton() {
+        const selectedSession = sessions.find((session) => session.id === verificationSession.value);
+        if (!selectedSession) {
+            activateManualButton.disabled = true;
+            activateManualButton.textContent = 'Activate manual verification';
+            return;
+        }
+        activateManualButton.disabled = selectedSession.manual_verification || getSessionState(selectedSession) !== 'active';
+        activateManualButton.textContent = selectedSession.manual_verification
+            ? 'Manual verification active'
+            : 'Activate manual verification';
     }
 
     function renderRecords() {
         const selectedSession = verificationSession.value;
-        const selectedRecords = records.filter((record) => record.status === selectedRecordStatus);
+        const selectedRecords = selectedRecordStatus === 'all'
+            ? records
+            : records.filter((record) => record.status === selectedRecordStatus);
         const counts = {
             total: records.length,
             approved: records.filter((record) => record.status === 'approved').length,
@@ -182,13 +200,14 @@ export function initializeAttendanceDashboard({ supabase, getCourses, showNotice
         document.querySelector('#verification-pending').textContent = String(counts.pending);
 
         if (!selectedSession) {
-            verificationStatus.textContent = 'Choose a session to review records';
-            verificationBody.innerHTML = '<tr><td class="table-empty" colspan="4"><strong>No session selected</strong><span>Choose a manually verified session from the list.</span></td></tr>';
+            verificationStatus.textContent = 'Choose a session to view scanned records';
+            verificationBody.innerHTML = '<tr><td class="table-empty" colspan="4"><strong>No session selected</strong><span>Choose a session to see students who scanned the QR code.</span></td></tr>';
             return;
         }
         if (!selectedRecords.length) {
             verificationStatus.textContent = `${records.length} total submission${records.length === 1 ? '' : 's'}`;
-            verificationBody.innerHTML = `<tr><td class="table-empty" colspan="4"><strong>No ${selectedRecordStatus} submissions</strong><span>There are no records with this status for the selected session.</span></td></tr>`;
+            const statusText = selectedRecordStatus === 'all' ? 'scanned' : selectedRecordStatus;
+            verificationBody.innerHTML = `<tr><td class="table-empty" colspan="4"><strong>No ${statusText} submissions</strong><span>There are no records with this status for the selected session.</span></td></tr>`;
             return;
         }
 
@@ -224,7 +243,27 @@ export function initializeAttendanceDashboard({ supabase, getCourses, showNotice
             return;
         }
         records = data ?? [];
+        updateManualVerificationButton();
         renderRecords();
+    }
+
+    async function activateManualVerification() {
+        const sessionId = verificationSession.value;
+        if (!sessionId) return;
+        activateManualButton.disabled = true;
+        const { error } = await supabase.rpc('activate_manual_verification', {
+            target_session_id: sessionId
+        });
+        if (error) {
+            activateManualButton.disabled = false;
+            showNotice(error.message || 'Manual verification could not be activated.', 'error');
+            return;
+        }
+        showNotice('Manual verification activated. Scanned students can now be approved or rejected.', 'success');
+        await loadSessions();
+        verificationSession.value = sessionId;
+        updateManualVerificationButton();
+        await loadVerificationRecords();
     }
 
     async function openPendingVerification() {
@@ -283,7 +322,7 @@ export function initializeAttendanceDashboard({ supabase, getCourses, showNotice
             const { data, error } = await supabase.rpc('create_attendance_session', {
                 target_course_id: values.courseId,
                 expiry_minutes: expiryMinutes,
-                require_manual_verification: values.manualVerification === 'on'
+                require_manual_verification: false
             });
             if (error) throw error;
             const created = Array.isArray(data) ? data[0] : data;
@@ -317,7 +356,11 @@ export function initializeAttendanceDashboard({ supabase, getCourses, showNotice
     });
     sessionCourseFilter.addEventListener('change', renderSessions);
     sessionStatusFilter.addEventListener('change', renderSessions);
-    verificationSession.addEventListener('change', loadVerificationRecords);
+    verificationSession.addEventListener('change', () => {
+        updateManualVerificationButton();
+        loadVerificationRecords();
+    });
+    activateManualButton.addEventListener('click', activateManualVerification);
     statusButtons.forEach((button) => button.addEventListener('click', () => {
         selectedRecordStatus = button.dataset.recordStatus;
         statusButtons.forEach((item) => item.classList.toggle('is-active', item === button));
@@ -334,6 +377,11 @@ export function initializeAttendanceDashboard({ supabase, getCourses, showNotice
     fillCourseChoices();
     loadSessions();
     countdownTimer = window.setInterval(renderSessions, 1000);
+    window.setInterval(() => {
+        if (document.querySelector('[data-section-panel="verification"]')?.hidden === false && verificationSession.value) {
+            loadVerificationRecords();
+        }
+    }, 5000);
     window.addEventListener('pagehide', () => window.clearInterval(countdownTimer), { once: true });
 
     return { refreshCourseChoices: fillCourseChoices };
