@@ -5,6 +5,15 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+function getErrorMessage(error: unknown) {
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'string') return error;
+  if (error && typeof error === 'object' && 'message' in error && typeof error.message === 'string') {
+    return error.message;
+  }
+  return 'Account could not be created';
+}
+
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -120,7 +129,8 @@ Deno.serve(async (request) => {
       throw error;
     }
   } catch (error) {
-    return new Response(JSON.stringify({ success: false, error: error instanceof Error ? error.message : 'Account could not be created' }), {
+    console.error('admin-create-user failed:', error);
+    return new Response(JSON.stringify({ success: false, error: getErrorMessage(error) }), {
       status: 400,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
