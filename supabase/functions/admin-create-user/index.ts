@@ -13,7 +13,8 @@ Deno.serve(async (request) => {
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-    if (!supabaseUrl || !serviceRoleKey) throw new Error('Server configuration is incomplete');
+    const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? Deno.env.get('SUPABASE_PUBLISHABLE_KEY');
+    if (!supabaseUrl || !serviceRoleKey || !anonKey) throw new Error('Server configuration is incomplete');
 
     const authorization = request.headers.get('Authorization');
     if (!authorization) throw new Error('Authentication required');
@@ -22,19 +23,23 @@ Deno.serve(async (request) => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    const accessToken = authorization.replace(/^Bearer\s+/i, '').trim();
-    const { data: authData, error: authError } = await supabase.auth.getUser(accessToken);
+    const userSupabase = createClient(supabaseUrl, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: authorization } },
+    });
+
+    const { data: authData, error: authError } = await userSupabase.auth.getUser();
     if (authError || !authData.user) throw new Error('Authentication required');
 
     const callerId = authData.user.id;
-    const { data: caller, error: callerError } = await supabase
+    const { data: caller, error: callerError } = await userSupabase
       .from('profiles')
       .select('role')
       .eq('id', callerId)
       .maybeSingle();
 
     if (callerError || caller?.role !== 'administrator') {
-      throw new Error(`Administrator access required (caller uid: ${callerId}; profile role: ${caller?.role ?? 'missing'})`);
+      throw new Error(`Administrator access required (profile role: ${caller?.role ?? 'missing'}${callerError ? `; profile lookup failed: ${callerError.message}` : ''})`);
     }
 
     const body = await request.json();
