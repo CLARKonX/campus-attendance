@@ -214,6 +214,14 @@ button:disabled { cursor: wait; opacity: .65; }
 .app-dialog label { display: grid; gap: 7px; color: #35423e; font-size: 13px; font-weight: 600; }
 .app-dialog input, .app-dialog select { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #d7ded8; border-radius: 2px; color: var(--ink); background-color: white; font: inherit; }
 .app-dialog select { padding-right: 38px; }
+.password-field { position: relative; }
+.app-dialog .password-field input { padding-right: 48px; }
+.password-toggle { width: 36px; height: 36px; position: absolute; top: 50%; right: 5px; display: grid; place-items: center; padding: 0; border: 0; color: #64716e; background: transparent; transform: translateY(-50%); }
+.password-toggle:hover { color: var(--green-dark); }
+.password-toggle:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
+.eye-icon { width: 17px; height: 12px; position: relative; display: block; border: 1.5px solid currentColor; border-radius: 75% 20%; transform: rotate(45deg); }
+.eye-icon::after { width: 5px; height: 5px; position: absolute; top: 2px; left: 5px; border: 1.5px solid currentColor; border-radius: 50%; content: ''; }
+.password-toggle[aria-pressed="true"] .eye-icon::before { width: 23px; position: absolute; top: 4px; left: -4px; border-top: 1.5px solid currentColor; content: ''; transform: rotate(-45deg); }
 .dialog-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
 .dialog-heading h2 { margin: 0; font-family: 'Manrope', sans-serif; font-size: 22px; }
 .dialog-heading .eyebrow { margin-bottom: 5px; }

@@ -83,6 +83,18 @@ export function initializeDashboard(role) {
     }
 
     shell.addEventListener('click', (event) => {
+        const passwordToggle = event.target.closest('[data-password-target]');
+        if (passwordToggle) {
+            const passwordInput = document.getElementById(passwordToggle.dataset.passwordTarget);
+            if (passwordInput) {
+                const revealPassword = passwordInput.type === 'password';
+                passwordInput.type = revealPassword ? 'text' : 'password';
+                passwordToggle.setAttribute('aria-label', revealPassword ? 'Hide password' : 'Show password');
+                passwordToggle.setAttribute('aria-pressed', String(revealPassword));
+            }
+            return;
+        }
+
         const sectionButton = event.target.closest('[data-section]');
         if (sectionButton) selectSection(sectionButton.dataset.section);
 

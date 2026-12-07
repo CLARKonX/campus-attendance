@@ -63,7 +63,7 @@
                 <label id="admin-student-matric-field" hidden>Matriculation number<input name="matriculation" autocomplete="off" minlength="4" maxlength="32" placeholder="e.g. CSC/2024/015"></label>
                 <label id="admin-lecturer-email-field" hidden>University email<input name="email" type="email" autocomplete="email"></label>
                 <label id="admin-lecturer-department-field" hidden>Department<input name="department" autocomplete="organization" minlength="2" maxlength="120"></label>
-                <label>Password<input name="password" type="password" autocomplete="new-password" required minlength="8"></label>
+                <label>Password<div class="password-field"><input id="admin-new-user-password" name="password" type="password" autocomplete="new-password" required minlength="8"><button class="password-toggle" type="button" data-password-target="admin-new-user-password" aria-label="Show password" aria-pressed="false"><span class="eye-icon" aria-hidden="true"></span></button></div></label>
                 <button class="primary-button" type="submit">Create account <span aria-hidden="true">→</span></button>
                 <p class="form-hint">The new account can sign in from the main portal using the account type selected here.</p>
             </form>
