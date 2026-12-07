@@ -10,6 +10,8 @@ After those account migrations are working, run `migrations/003_courses_and_qr_a
 
 After `003_courses_and_qr_attendance.sql`, run `migrations/004_fix_enrollment_function_variable.sql` once to apply the enrollment-function ambiguity fix, then run `migrations/005_attendance_student_snapshots.sql` once. The last migration stores the student's name and matriculation number on each attendance record so lecturers can review submitted attendance without access to student profile rows.
 
+Run `migrations/009_admin_provision_lecturer.sql` once before using the administrator Add User form to create lecturers. It allows authenticated administrators to promote a newly created account through a guarded database function rather than direct table writes.
+
 Before testing QR attendance, create a course assigned to an approved lecturer and enroll the test student. The migration provides `create_course` and administrator-only `enroll_student_by_matric` functions for those setup actions. Do not insert sample attendance records; test submissions should come through `submit_attendance` using an active session token.
 
 ## Browser configuration
@@ -30,4 +32,5 @@ The first administrator has already been provisioned through Supabase Auth and t
 - RLS limits profile, student, and application reads. Role and review-state updates are not granted to browser clients.
 - The signup trigger validates matriculation-number format and uniqueness, but it does not prove the number belongs to an enrolled student. Before real university deployment, load an authoritative student roster and reject registrations that do not match it.
 - Lecturer permissions must require both lecturer role and approved status in database policies; hiding dashboard controls is not sufficient.
+- The administrator Add User Edge Function provisions Auth users server-side. Deploy it with `supabase functions deploy admin-create-user`; never expose the service-role key to the browser.
 - Configure Supabase Auth rate limits and, before public deployment, a CAPTCHA/roster verification policy appropriate to the university.
