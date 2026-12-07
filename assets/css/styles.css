@@ -210,6 +210,15 @@ button:disabled { cursor: wait; opacity: .65; }
 .scan-placeholder p { max-width: 460px; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
 .app-dialog { width: min(480px, calc(100% - 32px)); max-height: min(90vh, 680px); padding: 24px; border: 1px solid var(--line); color: var(--ink); background: white; box-shadow: var(--shadow); }
 .app-dialog::backdrop { background: rgba(29, 55, 59, .48); }
+.scan-result-dialog { width: min(420px, calc(100% - 32px)); padding: 28px; border: 1px solid var(--line); color: var(--ink); background: white; box-shadow: var(--shadow); text-align: center; }
+.scan-result-dialog::backdrop { background: rgba(29, 55, 59, .58); backdrop-filter: blur(2px); }
+.scan-result-content { display: grid; justify-items: center; }
+.scan-result-icon { width: 54px; height: 54px; display: grid; place-items: center; margin-bottom: 16px; border-radius: 50%; color: #236449; background: #e0f0e8; font-family: 'Manrope', sans-serif; font-size: 28px; font-weight: 800; }
+.scan-result-dialog[data-type="error"] .scan-result-icon { color: #963c38; background: #fbe9e6; }
+.scan-result-dialog[data-type="info"] .scan-result-icon { color: #805a10; background: #fff3d8; }
+.scan-result-dialog h2 { margin: 0 0 8px; font-family: 'Manrope', sans-serif; font-size: 22px; }
+.scan-result-dialog p { margin: 0 0 22px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+.scan-result-dialog .primary-button { width: 100%; justify-content: center; }
 .app-dialog form { display: grid; gap: 16px; }
 .app-dialog label { display: grid; gap: 7px; color: #35423e; font-size: 13px; font-weight: 600; }
 .app-dialog input, .app-dialog select { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #d7ded8; border-radius: 2px; color: var(--ink); background-color: white; font: inherit; }
@@ -259,6 +268,7 @@ button:disabled { cursor: wait; opacity: .65; }
     .primary-button, .secondary-button { min-height: 44px; }
     .dashboard-main > section > h1 { font-size: 28px; }
     .app-dialog { width: calc(100% - 16px); max-height: calc(100dvh - 16px); padding: 16px; }
+    .scan-result-dialog { width: calc(100% - 24px); padding: 22px 18px; }
     .dialog-heading h2 { font-size: 19px; }
     .app-dialog input, .app-dialog select { min-height: 46px; }
 }

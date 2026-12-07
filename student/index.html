@@ -63,6 +63,14 @@
                 </section>
             </main>
         </div>
+        <dialog class="scan-result-dialog" id="scan-result-dialog" aria-labelledby="scan-result-title" aria-describedby="scan-result-message">
+            <div class="scan-result-content">
+                <span class="scan-result-icon" id="scan-result-icon" aria-hidden="true"></span>
+                <h2 id="scan-result-title">Attendance update</h2>
+                <p id="scan-result-message"></p>
+                <button class="primary-button" type="button" data-close-dialog>Continue</button>
+            </div>
+        </dialog>
     </div>
     <script type="module" src="./app.js"></script>
 </body>

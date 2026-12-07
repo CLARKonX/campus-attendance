@@ -8,6 +8,10 @@ const video = document.querySelector('#qr-camera');
 const cameraEmpty = document.querySelector('#camera-empty');
 const scannerStatus = document.querySelector('#scanner-status');
 const scannerIndicator = document.querySelector('#scanner-indicator');
+const scanResultDialog = document.querySelector('#scan-result-dialog');
+const scanResultIcon = document.querySelector('#scan-result-icon');
+const scanResultTitle = document.querySelector('#scan-result-title');
+const scanResultMessage = document.querySelector('#scan-result-message');
 const startButton = document.querySelector('#start-scanner');
 const stopButton = document.querySelector('#stop-scanner');
 const historyBody = document.querySelector('#attendance-history-body');
@@ -199,6 +203,14 @@ function stopCamera() {
 	stopButton.hidden = true;
 }
 
+function showScanResult(type, title, message) {
+	scanResultDialog.dataset.type = type;
+	scanResultIcon.textContent = type === 'error' ? '!' : type === 'info' ? 'i' : '✓';
+	scanResultTitle.textContent = title;
+	scanResultMessage.textContent = message;
+	if (!scanResultDialog.open) scanResultDialog.showModal();
+}
+
 async function detectCode() {
 	if (!cameraStream || scanInProgress) return;
 	scanInProgress = true;
@@ -222,7 +234,9 @@ async function submitScannedCode(rawValue) {
 
 	const sessionToken = String(rawValue ?? '').trim();
 	if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionToken)) {
-		scannerStatus.textContent = 'This QR code is not an attendance session code.';
+		const message = 'This QR code is not an attendance session code.';
+		scannerStatus.textContent = message;
+		showScanResult('error', 'Invalid QR code', message);
 		return;
 	}
 
@@ -230,22 +244,34 @@ async function submitScannedCode(rawValue) {
 	if (error) {
 		const details = error.message.toLowerCase();
 		if (details.includes('already been submitted')) {
-			scannerStatus.textContent = 'Your attendance was already submitted for this session.';
+			const message = 'Your attendance was already submitted for this session.';
+			scannerStatus.textContent = message;
+			showScanResult('info', 'Already recorded', message);
 			await refreshStudentDashboard();
 		} else if (details.includes('expired') || details.includes('closed') || details.includes('invalid')) {
-			scannerStatus.textContent = 'This attendance QR code has expired or the session is closed.';
+			const message = 'This attendance QR code has expired or the session is closed.';
+			scannerStatus.textContent = message;
+			showScanResult('error', 'Session unavailable', message);
 		} else if (details.includes('not enrolled')) {
-			scannerStatus.textContent = 'You are not registered for this course, so attendance was not recorded.';
+			const message = 'You are not registered for this course, so attendance was not recorded.';
+			scannerStatus.textContent = message;
+			showScanResult('error', 'Not enrolled', message);
 		} else {
-			scannerStatus.textContent = error.message || 'Attendance could not be submitted. Please try again.';
+			const message = error.message || 'Attendance could not be submitted. Please try again.';
+			scannerStatus.textContent = message;
+			showScanResult('error', 'Attendance not submitted', message);
 		}
 		return;
 	}
 
 	if (data?.status === 'pending') {
-		scannerStatus.textContent = 'Attendance submitted and is waiting for lecturer verification.';
+		const message = 'Attendance submitted and is waiting for lecturer verification.';
+		scannerStatus.textContent = message;
+		showScanResult('info', 'Scan received', message);
 	} else {
-		scannerStatus.textContent = 'Attendance recorded successfully for this session.';
+		const message = 'Attendance recorded successfully for this session.';
+		scannerStatus.textContent = message;
+		showScanResult('success', 'Attendance successful', message);
 	}
 	await refreshStudentDashboard();
 }
