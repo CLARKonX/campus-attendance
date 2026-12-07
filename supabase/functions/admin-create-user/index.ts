@@ -41,14 +41,9 @@ Deno.serve(async (request) => {
     if (authError || !authData.user) throw new Error('Authentication required');
 
     const callerId = authData.user.id;
-    const { data: caller, error: callerError } = await userSupabase
-      .from('profiles')
-      .select('role')
-      .eq('id', callerId)
-      .maybeSingle();
-
-    if (callerError || caller?.role !== 'administrator') {
-      throw new Error(`Administrator access required (profile role: ${caller?.role ?? 'missing'}${callerError ? `; profile lookup failed: ${callerError.message}` : ''})`);
+    const { data: isAdministrator, error: adminCheckError } = await userSupabase.rpc('current_user_is_administrator');
+    if (adminCheckError || !isAdministrator) {
+      throw new Error(`Administrator access required${adminCheckError ? `: ${adminCheckError.message}` : ''}`);
     }
 
     const body = await request.json();
@@ -92,22 +87,14 @@ Deno.serve(async (request) => {
     const userId = created.user.id;
 
     try {
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .update(role === 'lecturer'
-          ? { role: 'lecturer', lecturer_status: 'approved', full_name: fullName, email }
-          : { role: 'student', lecturer_status: null, full_name: fullName, email })
-        .eq('id', userId);
-      if (profileError) throw profileError;
-
-      if (role === 'student') {
-        const { error: studentError } = await supabase
-          .from('students')
-          .upsert({ user_id: userId, matric_number: matriculation }, { onConflict: 'user_id' });
-        if (studentError) throw studentError;
-      } else {
+      if (role === 'lecturer') {
         const department = String(body.department ?? '').trim();
         if (department.length < 2 || department.length > 120) throw new Error('Department must be between 2 and 120 characters');
+        const { error: profileError } = await supabase
+          .from('profiles')
+          .update({ role: 'lecturer', lecturer_status: 'approved', full_name: fullName, email })
+          .eq('id', userId);
+        if (profileError) throw profileError;
         const { error: applicationError } = await supabase
           .from('lecturer_applications')
           .upsert({
