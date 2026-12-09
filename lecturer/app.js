@@ -8,6 +8,13 @@ const courseForm = document.querySelector('#lecturer-course-form');
 const courseBody = document.querySelector('#lecturer-courses-body');
 const courseStatus = document.querySelector('#course-load-status');
 const courseSearch = document.querySelector('#course-search');
+const courseLevelForm = document.querySelector('#course-level-form');
+const courseLevelDialog = document.querySelector('#course-level-dialog');
+const courseLevelTitle = document.querySelector('#course-level-title');
+const courseRosterDialog = document.querySelector('#course-roster-dialog');
+const courseRosterTitle = document.querySelector('#course-roster-title');
+const courseRosterCount = document.querySelector('#course-roster-count');
+const courseRosterBody = document.querySelector('#course-roster-body');
 const notice = document.querySelector('#notice');
 const reportForm = document.querySelector('#report-form');
 const reportCourse = document.querySelector('#report-course');
@@ -38,7 +45,7 @@ async function refreshOverviewMetrics() {
 	const expiryCutoff = new Date().toISOString();
 	const [activeSessions, pendingRecords] = await Promise.all([
 		supabase.from('attendance_sessions').select('id', { count: 'exact', head: true })
-			.is('closed_at', null).gt('expires_at', expiryCutoff),
+			.is('closed_at', null).lte('started_at', expiryCutoff).gt('expires_at', expiryCutoff),
 		supabase.from('attendance_records').select('id', { count: 'exact', head: true })
 			.eq('status', 'pending')
 	]);
@@ -71,11 +78,11 @@ function showNotice(message, type = 'info') {
 function renderCourses() {
 	const query = courseSearch.value.trim().toLowerCase();
 	const visibleCourses = courses.filter((course) =>
-		`${course.course_code} ${course.course_title} ${course.department}`.toLowerCase().includes(query)
+		`${course.course_code} ${course.course_title} ${course.department} ${course.level}`.toLowerCase().includes(query)
 	);
 
 	if (!visibleCourses.length) {
-		courseBody.innerHTML = `<tr><td class="table-empty" colspan="4"><strong>${query ? 'No matching courses' : 'No courses assigned'}</strong><span>${query ? 'Try another course code, title, or department.' : 'Create a course to start managing attendance.'}</span></td></tr>`;
+		courseBody.innerHTML = `<tr><td class="table-empty" colspan="6"><strong>${query ? 'No matching courses' : 'No courses assigned'}</strong><span>${query ? 'Try another course code, title, department, or level.' : 'Create a course to start managing attendance.'}</span></td></tr>`;
 		return;
 	}
 
@@ -83,10 +90,45 @@ function renderCourses() {
 		<tr>
 			<td><strong>${escapeHtml(course.course_code)}</strong><span class="course-subtitle">${escapeHtml(course.course_title)}</span></td>
 			<td>${escapeHtml(course.department)}</td>
+			<td>${course.level ? `${escapeHtml(course.level)} level` : `<button class="session-action-button" data-set-course-level="${escapeHtml(course.id)}" type="button">Set level</button>`}</td>
 			<td>${escapeHtml(course.semester)}</td>
 			<td>${enrollmentCounts[course.id] ?? 0}</td>
+			<td><button class="session-action-button" data-view-roster="${escapeHtml(course.id)}" type="button">View students</button></td>
 		</tr>
 	`).join('');
+}
+
+async function openCourseRoster(courseId) {
+	const course = courses.find((item) => item.id === courseId);
+	if (!course) return;
+	courseRosterTitle.textContent = `${course.course_code} · ${course.course_title}`;
+	courseRosterCount.textContent = 'Loading enrolled students';
+	courseRosterBody.innerHTML = '<tr><td class="table-empty" colspan="3"><strong>Loading roster</strong><span>Fetching enrolled students.</span></td></tr>';
+	courseRosterDialog.showModal();
+
+	const { data, error } = await supabase.rpc('get_lecturer_course_roster', {
+		target_course_id: courseId
+	});
+	if (error) {
+		courseRosterCount.textContent = 'Roster unavailable';
+		courseRosterBody.innerHTML = '<tr><td class="table-empty" colspan="3"><strong>Could not load students</strong><span>Check that migration 010 has been applied.</span></td></tr>';
+		return;
+	}
+	const students = data ?? [];
+	courseRosterCount.textContent = `${students.length} enrolled student${students.length === 1 ? '' : 's'}`;
+	if (!students.length) {
+		courseRosterBody.innerHTML = '<tr><td class="table-empty" colspan="3"><strong>No students enrolled yet</strong><span>Approved course requests will appear here.</span></td></tr>';
+		return;
+	}
+	courseRosterBody.replaceChildren(...students.map((student) => {
+		const row = document.createElement('tr');
+		for (const value of [student.student_name, student.matric_number, new Date(student.enrolled_at).toLocaleDateString()]) {
+			const cell = document.createElement('td');
+			cell.textContent = value;
+			row.append(cell);
+		}
+		return row;
+	}));
 }
 
 function populateReportCourses() {
@@ -263,12 +305,12 @@ function exportReport() {
 async function loadCourses() {
 	courseStatus.textContent = 'Loading course records';
 	const { data, error } = await supabase.from('courses')
-		.select('id, course_code, course_title, department, semester')
+		.select('id, course_code, course_title, department, level, semester')
 		.order('course_code');
 
 	if (error) {
 		courseStatus.textContent = 'Unable to load courses';
-		courseBody.innerHTML = '<tr><td class="table-empty" colspan="5"><strong>Could not load courses</strong><span>Check your lecturer approval and database migration.</span></td></tr>';
+		courseBody.innerHTML = '<tr><td class="table-empty" colspan="6"><strong>Could not load courses</strong><span>Check your lecturer approval and database migration.</span></td></tr>';
 		showNotice('Course records could not be loaded.', 'error');
 		return;
 	}
@@ -303,6 +345,40 @@ if (dashboardAuthorized) {
 		if (event.target.closest('[data-section="reports"]') && reportCourse.value) loadReport();
 	});
 	courseSearch.addEventListener('input', () => renderCourses());
+	courseBody.addEventListener('click', (event) => {
+		const levelButton = event.target.closest('[data-set-course-level]');
+		if (levelButton) {
+			const course = courses.find((item) => item.id === levelButton.dataset.setCourseLevel);
+			if (course) {
+				courseLevelTitle.textContent = `${course.course_code} · set level`;
+				courseLevelForm.elements.courseId.value = course.id;
+				courseLevelDialog.showModal();
+			}
+		}
+		const button = event.target.closest('[data-view-roster]');
+		if (button) openCourseRoster(button.dataset.viewRoster);
+	});
+	courseLevelForm.addEventListener('submit', async (event) => {
+		event.preventDefault();
+		const submitButton = courseLevelForm.querySelector('button[type="submit"]');
+		submitButton.disabled = true;
+		try {
+			const values = Object.fromEntries(new FormData(courseLevelForm).entries());
+			const { error } = await supabase.rpc('set_course_level', {
+				target_course_id: values.courseId,
+				target_level: Number(values.level)
+			});
+			if (error) throw error;
+			courseLevelDialog.close();
+			courseLevelForm.reset();
+			showNotice('Course level saved.', 'success');
+			await loadCourses();
+		} catch (error) {
+			showNotice(error.message || 'Course level could not be saved.', 'error');
+		} finally {
+			submitButton.disabled = false;
+		}
+	});
 	reportForm.addEventListener('submit', loadReport);
 	reportForm.addEventListener('change', () => {
 		exportReportButton.disabled = true;
@@ -317,11 +393,12 @@ if (dashboardAuthorized) {
 		button.disabled = true;
 		try {
 			const form = Object.fromEntries(new FormData(courseForm).entries());
-			const { error } = await supabase.rpc('create_course', {
+			const { error } = await supabase.rpc('create_course_for_level', {
 				course_code: form.courseCode,
 				course_title: form.courseTitle,
 				course_department: form.department,
-				course_semester: form.semester
+				course_semester: form.semester,
+				course_level: Number(form.level)
 			});
 			if (error) throw error;
 			document.querySelector('#course-dialog').close();

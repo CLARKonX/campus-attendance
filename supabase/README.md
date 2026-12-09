@@ -12,6 +12,10 @@ After `003_courses_and_qr_attendance.sql`, run `migrations/004_fix_enrollment_fu
 
 Run `migrations/009_admin_provision_lecturer.sql` once before using the administrator Add User form to create lecturers. It allows authenticated administrators to promote a newly created account through a guarded database function rather than direct table writes.
 
+Run `migrations/010_student_course_requests_and_levels.sql` once before using student course requests. Student registration now requires department and level; existing students can save these on their Student dashboard. Lecturers create level-specific courses and can classify older courses from the course list. Students request matching courses, administrators approve or reject requests, and lecturers can view secure enrolled-student rosters.
+
+Run `migrations/011_scheduled_attendance_sessions.sql` once before using scheduled attendance sessions. It creates a guarded session-scheduling function and prevents QR submissions before the scheduled start time.
+
 Before testing QR attendance, create a course assigned to an approved lecturer and enroll the test student. The migration provides `create_course` and administrator-only `enroll_student_by_matric` functions for those setup actions. Do not insert sample attendance records; test submissions should come through `submit_attendance` using an active session token.
 
 ## Browser configuration

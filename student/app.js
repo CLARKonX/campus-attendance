@@ -27,6 +27,10 @@ const overviewLatestBody = document.querySelector('#overview-latest-body');
 const studentCoursesBody = document.querySelector('#student-courses-body');
 const courseListStatus = document.querySelector('#course-list-status');
 const courseSearch = document.querySelector('#course-search');
+const availableCoursesBody = document.querySelector('#available-courses-body');
+const availableCourseStatus = document.querySelector('#available-course-status');
+const academicForm = document.querySelector('#student-academic-form');
+const academicStatus = document.querySelector('#student-academic-status');
 
 let cameraStream = null;
 let scanTimer = null;
@@ -34,6 +38,9 @@ let scanInProgress = false;
 let qrDetector = null;
 let attendanceHistory = [];
 let studentCourses = [];
+let availableCourses = [];
+let courseRequests = new Map();
+let currentStudentId = null;
 
 dashboardReady.then((authorized) => {
 	if (authorized) refreshStudentDashboard();
@@ -134,9 +141,137 @@ function renderStudentCourseDirectory() {
 		const message = studentCourses.length ? 'No matching courses' : 'No registered courses';
 		const detail = studentCourses.length ? 'Try another course code, title, or semester.' : 'Your enrolled courses will appear here.';
 		studentCoursesBody.innerHTML = `<tr><td class="table-empty" colspan="4"><strong>${message}</strong><span>${detail}</span></td></tr>`;
+		renderAvailableCourses();
 		return;
 	}
 	studentCoursesBody.replaceChildren(...filteredCourses.map(makeCourseRow));
+	renderAvailableCourses();
+}
+
+function renderAvailableCourses() {
+	if (!currentStudentId) return;
+	const query = courseSearch.value.trim().toLowerCase();
+	const enrolledIds = new Set(studentCourses.map(({ course }) => course.id));
+	const filteredCourses = availableCourses.filter((course) =>
+		`${course.course_code} ${course.course_title} ${course.department} ${course.semester}`.toLowerCase().includes(query)
+	);
+	availableCourseStatus.textContent = `${filteredCourses.length} available course${filteredCourses.length === 1 ? '' : 's'}`;
+	if (!filteredCourses.length) {
+		const message = availableCourses.length ? 'No matching courses' : 'No courses available for your department and level';
+		availableCoursesBody.innerHTML = `<tr><td class="table-empty" colspan="5"><strong>${message}</strong><span>Check again after lecturers publish courses for your programme.</span></td></tr>`;
+		return;
+	}
+
+	availableCoursesBody.replaceChildren(...filteredCourses.map((course) => {
+		const row = document.createElement('tr');
+		for (const value of [
+			`${course.course_code} · ${course.course_title}`,
+			course.department,
+			`${course.level} level`,
+			course.semester
+		]) {
+			const cell = document.createElement('td');
+			cell.textContent = value;
+			row.append(cell);
+		}
+
+		const actionCell = document.createElement('td');
+		const requestStatus = courseRequests.get(course.id);
+		if (enrolledIds.has(course.id) || requestStatus === 'approved') {
+			actionCell.textContent = 'Enrolled';
+		} else if (requestStatus === 'pending') {
+			actionCell.textContent = 'Pending approval';
+		} else {
+			const button = document.createElement('button');
+			button.className = 'enroll-student-button';
+			button.type = 'button';
+			button.dataset.courseRequest = course.id;
+			button.textContent = requestStatus === 'rejected' ? 'Request again' : 'Request enrollment';
+			actionCell.append(button);
+		}
+		row.append(actionCell);
+		return row;
+	}));
+}
+
+async function loadAvailableCourses() {
+	availableCourseStatus.textContent = 'Loading matching courses';
+	const { data: { user }, error: userError } = await supabase.auth.getUser();
+	if (userError || !user) {
+		availableCourseStatus.textContent = 'Sign in to view available courses';
+		return;
+	}
+	currentStudentId = user.id;
+
+	const { data: student, error: studentError } = await supabase.from('students')
+		.select('department, level')
+		.eq('user_id', user.id)
+		.maybeSingle();
+	if (studentError) {
+		academicStatus.textContent = 'Student details could not be loaded.';
+		availableCourseStatus.textContent = 'Unable to load student profile';
+		return;
+	}
+	if (student?.department) academicForm.elements.department.value = student.department;
+	if (student?.level) academicForm.elements.level.value = String(student.level);
+	if (!student?.department || !student?.level) {
+		academicStatus.textContent = 'Save your department and level to find matching courses.';
+		availableCourses = [];
+		courseRequests.clear();
+		renderAvailableCourses();
+		availableCourseStatus.textContent = 'Complete your student profile first';
+		return;
+	}
+
+	const [coursesResult, requestsResult] = await Promise.all([
+		supabase.from('courses').select('id, course_code, course_title, department, level, semester')
+			.eq('is_active', true).order('course_code'),
+		supabase.from('course_enrollment_requests').select('course_id, status').eq('student_id', user.id)
+	]);
+	if (coursesResult.error || requestsResult.error) {
+		availableCourseStatus.textContent = 'Available courses could not be loaded';
+		availableCoursesBody.innerHTML = '<tr><td class="table-empty" colspan="5"><strong>Course catalogue unavailable</strong><span>Check that database migration 010 has been applied.</span></td></tr>';
+		return;
+	}
+	availableCourses = coursesResult.data ?? [];
+	courseRequests = new Map((requestsResult.data ?? []).map((request) => [request.course_id, request.status]));
+	academicStatus.textContent = `${student.department} · ${student.level} level`;
+	renderAvailableCourses();
+}
+
+async function saveAcademicProfile(event) {
+	event.preventDefault();
+	const submitButton = academicForm.querySelector('button[type="submit"]');
+	submitButton.disabled = true;
+	academicStatus.textContent = 'Saving department and level';
+	try {
+		const values = Object.fromEntries(new FormData(academicForm).entries());
+		const { error } = await supabase.rpc('set_student_academic_profile', {
+			target_department: values.department.trim(),
+			target_level: Number(values.level)
+		});
+		if (error) throw error;
+		academicStatus.textContent = 'Student profile saved';
+		await Promise.all([loadStudentOverview(), loadAvailableCourses()]);
+	} catch (error) {
+		academicStatus.textContent = error.message || 'Student profile could not be saved';
+	} finally {
+		submitButton.disabled = false;
+	}
+}
+
+async function requestCourseEnrollment(button) {
+	button.disabled = true;
+	availableCourseStatus.textContent = 'Submitting enrollment request';
+	const { error } = await supabase.rpc('request_course_enrollment', {
+		target_course_id: button.dataset.courseRequest
+	});
+	if (error) {
+		availableCourseStatus.textContent = error.message || 'Enrollment request could not be submitted';
+		button.disabled = false;
+		return;
+	}
+	await loadAvailableCourses();
 }
 
 async function loadStudentOverview() {
@@ -186,7 +321,7 @@ async function loadStudentOverview() {
 }
 
 async function refreshStudentDashboard() {
-	await Promise.all([loadAttendanceHistory(), loadStudentOverview()]);
+	await Promise.all([loadAttendanceHistory(), loadStudentOverview(), loadAvailableCourses()]);
 }
 
 function stopCamera() {
@@ -252,6 +387,10 @@ async function submitScannedCode(rawValue) {
 			const message = 'This attendance QR code has expired or the session is closed.';
 			scannerStatus.textContent = message;
 			showScanResult('error', 'Session unavailable', message);
+		} else if (details.includes('has not started')) {
+			const message = 'This attendance session has not started yet. Try again at the scheduled time.';
+			scannerStatus.textContent = message;
+			showScanResult('info', 'Session is scheduled', message);
 		} else if (details.includes('not enrolled')) {
 			const message = 'You are not registered for this course, so attendance was not recorded.';
 			scannerStatus.textContent = message;
@@ -314,16 +453,23 @@ stopButton.addEventListener('click', () => {
 });
 
 dashboard.addEventListener('click', (event) => {
+	const requestButton = event.target.closest('[data-course-request]');
+	if (requestButton) requestCourseEnrollment(requestButton);
+
 	const sectionButton = event.target.closest('[data-section]');
 	if (sectionButton?.dataset.section === 'attendance') loadAttendanceHistory();
 	if (sectionButton?.dataset.section === 'overview') refreshStudentDashboard();
-	if (sectionButton?.dataset.section === 'courses') renderStudentCourseDirectory();
+	if (sectionButton?.dataset.section === 'courses') {
+		renderStudentCourseDirectory();
+		Promise.all([loadStudentOverview(), loadAvailableCourses()]);
+	}
 	if (sectionButton && sectionButton.dataset.section !== 'scan' && cameraStream) {
 		stopCamera();
 		scannerStatus.textContent = 'Camera stopped when you left the scan screen.';
 	}
 });
 
+academicForm.addEventListener('submit', saveAcademicProfile);
 courseSearch.addEventListener('input', renderStudentCourseDirectory);
 historyCourse.addEventListener('change', renderAttendanceHistory);
 historyPeriod.addEventListener('change', renderAttendanceHistory);

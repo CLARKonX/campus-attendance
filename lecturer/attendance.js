@@ -22,6 +22,7 @@ export function initializeAttendanceDashboard({ supabase, getCourses, showNotice
     let records = [];
     let selectedRecordStatus = 'all';
     let countdownTimer;
+    const scheduledSessionIds = new Set();
 
     function escapeHtml(value = '') {
         return String(value).replace(/[&<>"']/g, (character) => ({
@@ -38,6 +39,7 @@ export function initializeAttendanceDashboard({ supabase, getCourses, showNotice
 
     function getSessionState(session) {
         if (session.closed_at) return 'closed';
+        if (new Date(session.started_at).getTime() > Date.now()) return 'scheduled';
         if (new Date(session.expires_at).getTime() <= Date.now()) return 'expired';
         return 'active';
     }
@@ -52,6 +54,9 @@ export function initializeAttendanceDashboard({ supabase, getCourses, showNotice
     }
 
     function renderSessions() {
+        for (const session of sessions) {
+            if (getSessionState(session) === 'scheduled') scheduledSessionIds.add(session.id);
+        }
         const selectedCourse = sessionCourseFilter.value;
         const selectedState = sessionStatusFilter.value;
         const visibleSessions = sessions.filter((session) => {
@@ -83,9 +88,13 @@ export function initializeAttendanceDashboard({ supabase, getCourses, showNotice
         sessionLoadStatus.textContent = `${sessions.length} session${sessions.length === 1 ? '' : 's'}`;
         const activeSession = sessions.find((session) => getSessionState(session) === 'active');
         if (!activeSession) {
-            sessionSummary.innerHTML = '<span class="session-status-dot"></span><div><strong>No active session</strong><p>Start a session to display its QR code and monitor attendance.</p></div>';
+            const scheduledSession = sessions.find((session) => getSessionState(session) === 'scheduled');
+            sessionSummary.innerHTML = scheduledSession
+                ? `<span class="session-status-dot"></span><div><strong>${escapeHtml(scheduledSession.courses.course_code)} · ${escapeHtml(scheduledSession.courses.course_title)}</strong><p>Scheduled to go live ${escapeHtml(formatDate(scheduledSession.started_at))}.</p></div>`
+                : '<span class="session-status-dot"></span><div><strong>No active session</strong><p>Start a session to display its QR code and monitor attendance.</p></div>';
             return;
         }
+        if (scheduledSessionIds.delete(activeSession.id)) showQr(activeSession);
         const course = activeSession.courses;
         const remaining = Math.max(0, Math.ceil((new Date(activeSession.expires_at).getTime() - Date.now()) / 1000));
         const remainingText = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')} remaining`;
@@ -103,7 +112,7 @@ export function initializeAttendanceDashboard({ supabase, getCourses, showNotice
             const state = getSessionState(session);
             const action = state === 'active'
                 ? `<button class="session-action-button" data-view-recent-qr="${escapeHtml(session.id)}" type="button">View QR</button>`
-                : '<span class="toolbar-note">—</span>';
+                : state === 'scheduled' ? 'QR available at start time' : '<span class="toolbar-note">—</span>';
             return `<tr>
                 <td><strong>${escapeHtml(session.courses.course_code)}</strong><span class="course-subtitle">${escapeHtml(session.courses.course_title)}</span></td>
                 <td>${escapeHtml(formatDate(session.started_at))}</td>
@@ -319,19 +328,24 @@ export function initializeAttendanceDashboard({ supabase, getCourses, showNotice
             if (!Number.isInteger(expiryMinutes) || expiryMinutes < 1 || expiryMinutes > 120) {
                 throw new Error('Choose a session length between 1 and 120 minutes.');
             }
-            const { data, error } = await supabase.rpc('create_attendance_session', {
+            const scheduleDate = values.startAt ? new Date(values.startAt) : null;
+            if (values.startAt && (Number.isNaN(scheduleDate.getTime()) || scheduleDate.getTime() <= Date.now())) {
+                throw new Error('Choose a future start time or leave it empty to start now.');
+            }
+            const { data, error } = await supabase.rpc('schedule_attendance_session', {
                 target_course_id: values.courseId,
                 expiry_minutes: expiryMinutes,
+                scheduled_start_at: scheduleDate?.toISOString() ?? null,
                 require_manual_verification: false
             });
             if (error) throw error;
             const created = Array.isArray(data) ? data[0] : data;
             sessionForm.reset();
             document.querySelector('#session-dialog').close();
-            showNotice('Attendance session started.', 'success');
+            showNotice(scheduleDate ? `Attendance session scheduled for ${formatDate(scheduleDate)}.` : 'Attendance session started.', 'success');
             await loadSessions();
             const session = sessions.find((item) => item.id === created.session_id);
-            if (session) await showQr(session);
+            if (session && getSessionState(session) === 'active') await showQr(session);
         } catch (error) {
             showNotice(error.message || 'Attendance session could not be started.', 'error');
         } finally {

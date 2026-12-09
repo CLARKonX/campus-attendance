@@ -93,7 +93,7 @@ async function handleStudentRegistration(event) {
 
     setFormBusy(form, true);
     try {
-        const { fullName, matric, password } = formValues(form);
+        const { fullName, matric, department, level, password } = formValues(form);
         const normalizedMatric = normalizeMatric(matric);
         const { data, error } = await supabase.auth.signUp({
             email: await studentAuthEmail(normalizedMatric),
@@ -101,7 +101,9 @@ async function handleStudentRegistration(event) {
             options: {
                 data: {
                     full_name: fullName.trim(),
-                    matric_number: normalizedMatric
+                    matric_number: normalizedMatric,
+                    department: department.trim(),
+                    level
                 }
             }
         });

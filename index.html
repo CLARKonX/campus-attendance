@@ -43,6 +43,8 @@
                 <form id="student-register" class="form-stack compact-form" data-auth-form="student-register">
                     <label>Full name<input name="fullName" autocomplete="name" required minlength="2" maxlength="120"></label>
                     <label>Matriculation number<input name="matric" autocomplete="off" required minlength="4" maxlength="32" placeholder="e.g. CSC/2024/015"></label>
+                    <label>Department<input name="department" autocomplete="organization" required minlength="2" maxlength="120" placeholder="e.g. Computer Science"></label>
+                    <label>Level<select name="level" required><option value="">Select your level</option><option value="100">100 level</option><option value="200">200 level</option><option value="300">300 level</option><option value="400">400 level</option><option value="500">500 level</option></select></label>
                     <label>Create password<div class="password-field"><input id="student-register-password" name="password" type="password" autocomplete="new-password" required minlength="8"><button class="password-toggle" type="button" data-password-target="student-register-password" aria-label="Show password" aria-pressed="false"><span class="eye-icon" aria-hidden="true"></span></button></div></label>
                     <button class="secondary-button" type="submit">Create student account</button>
                     <p class="form-hint">Your matric number must be unique. Supabase confirms the password; no student email address is required.</p>

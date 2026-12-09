@@ -53,22 +53,9 @@ Deno.serve(async (request) => {
     if (fullName.length < 2 || fullName.length > 120) throw new Error('Full name must be between 2 and 120 characters');
     if (password.length < 8) throw new Error('Password must contain at least 8 characters');
 
-    let email: string;
-    const matriculation = String(body.matriculation ?? '').trim().toUpperCase();
-
-    if (role === 'student') {
-      if (!/^[A-Z0-9/-]{4,32}$/.test(matriculation)) {
-        throw new Error('Enter a valid matriculation number');
-      }
-      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(matriculation));
-      const hash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
-      email = `student.${hash}@attendance.invalid`;
-    } else if (role === 'lecturer') {
-      email = String(body.email ?? '').trim().toLowerCase();
-      if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error('Enter a valid university email');
-    } else {
-      throw new Error('Account type must be Student or Lecturer');
-    }
+    if (role !== 'lecturer') throw new Error('Administrators can create lecturer accounts; students register themselves');
+    const email = String(body.email ?? '').trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error('Enter a valid university email');
 
     const { data: created, error: createError } = await supabase.auth.admin.createUser({
       email,
@@ -77,7 +64,7 @@ Deno.serve(async (request) => {
       user_metadata: {
         full_name: fullName,
         role,
-        matric_number: role === 'student' ? matriculation : null,
+        matric_number: null,
       },
     });
 
@@ -98,7 +85,7 @@ Deno.serve(async (request) => {
 
       return new Response(JSON.stringify({
         success: true,
-        user: { id: userId, fullName, role, email: role === 'student' ? matriculation : email },
+        user: { id: userId, fullName, role, email },
       }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     } catch (error) {
       await supabase.auth.admin.deleteUser(userId);

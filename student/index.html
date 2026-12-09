@@ -41,8 +41,16 @@
                 </section>
                 <section data-section-panel="courses" hidden>
                     <div class="student-page-heading"><div><p class="eyebrow">STUDENT PORTAL</p><h1>My courses</h1><p class="page-lede">Review the courses you are registered for and your attendance in each.</p></div></div>
+                    <section class="student-content-section academic-profile-section">
+                        <div class="section-heading"><div><p class="eyebrow">STUDENT PROFILE</p><h2>Department and level</h2></div></div>
+                        <form class="student-toolbar academic-profile-form" id="student-academic-form"><label>Department<input name="department" required minlength="2" maxlength="120" placeholder="e.g. Computer Science"></label><label>Level<select name="level" required><option value="">Select your level</option><option value="100">100 level</option><option value="200">200 level</option><option value="300">300 level</option><option value="400">400 level</option><option value="500">500 level</option></select></label><button class="secondary-button" type="submit">Save profile</button><span class="toolbar-note" id="student-academic-status" role="status">Set your department and level to find available courses.</span></form>
+                    </section>
                     <div class="student-toolbar"><label class="search-field">Search courses<input id="course-search" type="search" placeholder="Course code or title" autocomplete="off"></label><span class="toolbar-note" id="course-list-status">Loading enrolled courses</span></div>
                     <div class="table-scroll"><table class="student-table"><thead><tr><th>Course</th><th>Semester</th><th>Classes attended</th><th>Attendance</th></tr></thead><tbody id="student-courses-body"><tr><td class="table-empty" colspan="4"><strong>Loading courses</strong><span>Fetching your enrolled courses.</span></td></tr></tbody></table></div>
+                    <section class="student-content-section">
+                        <div class="section-heading"><div><p class="eyebrow">COURSE CATALOGUE</p><h2>Available courses</h2></div><span class="toolbar-note" id="available-course-status">Loading matching courses</span></div>
+                        <div class="table-scroll"><table class="student-table"><thead><tr><th>Course</th><th>Department</th><th>Level</th><th>Semester</th><th>Request</th></tr></thead><tbody id="available-courses-body"><tr><td class="table-empty" colspan="5"><strong>Loading available courses</strong><span>Finding courses for your department and level.</span></td></tr></tbody></table></div>
+                    </section>
                 </section>
                 <section data-section-panel="scan" hidden>
                     <div class="student-page-heading"><div><p class="eyebrow">STUDENT PORTAL</p><h1>Scan attendance QR</h1><p class="page-lede">Scan the active code shown by your lecturer during class.</p></div></div>

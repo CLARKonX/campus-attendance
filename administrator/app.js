@@ -20,17 +20,15 @@ const usersBody = document.querySelector('#admin-users-body');
 const userTypeFilter = document.querySelector('#user-type-filter');
 const userSearch = document.querySelector('#user-search');
 const userLoadStatus = document.querySelector('#user-load-status');
-const enrollmentForm = document.querySelector('#admin-enrollment-form');
-const enrollmentDialog = document.querySelector('#enrollment-dialog');
+const courseRequestsBody = document.querySelector('#course-requests-body');
+const courseRequestStatusFilter = document.querySelector('#course-request-status');
+const courseRequestLoadStatus = document.querySelector('#course-request-load-status');
 const userForm = document.querySelector('#admin-user-form');
-const newUserRole = document.querySelector('#admin-new-user-role');
-const studentMatricField = document.querySelector('#admin-student-matric-field');
-const lecturerEmailField = document.querySelector('#admin-lecturer-email-field');
-const lecturerDepartmentField = document.querySelector('#admin-lecturer-department-field');
 
 let applications = [];
 let courses = [];
 let users = [];
+let courseRequests = [];
 let studentMatricNumbers = new Map();
 let noticeTimeout;
 
@@ -153,6 +151,83 @@ async function reviewApplication(button) {
 	await loadApplications();
 }
 
+function renderCourseRequests() {
+	const selectedStatus = courseRequestStatusFilter.value;
+	const requests = courseRequests.filter((request) => selectedStatus === 'all' || request.status === selectedStatus);
+	courseRequestLoadStatus.textContent = `${requests.length} ${selectedStatus === 'all' ? '' : `${selectedStatus} `}request${requests.length === 1 ? '' : 's'}`;
+	if (!requests.length) {
+		courseRequestsBody.innerHTML = '<tr><td class="table-empty" colspan="6"><strong>No course requests</strong><span>Student requests will appear here for administrator review.</span></td></tr>';
+		return;
+	}
+
+	courseRequestsBody.replaceChildren(...requests.map((request) => {
+		const row = document.createElement('tr');
+		const values = [
+			request.student_name,
+			request.matric_number,
+			`${request.department} · ${request.level} level`,
+			`${request.course_code} · ${request.course_title}`,
+			new Date(request.requested_at).toLocaleString()
+		];
+		for (const value of values) {
+			const cell = document.createElement('td');
+			cell.textContent = value;
+			row.append(cell);
+		}
+
+		const actionCell = document.createElement('td');
+		if (request.status === 'pending') {
+			const actions = document.createElement('div');
+			actions.className = 'review-actions';
+			for (const decision of ['approved', 'rejected']) {
+				const button = document.createElement('button');
+				button.className = decision === 'approved' ? 'approve-button' : 'reject-button';
+				button.type = 'button';
+				button.dataset.courseRequestReview = decision;
+				button.dataset.requestId = request.request_id;
+				button.textContent = decision === 'approved' ? 'Approve' : 'Reject';
+				actions.append(button);
+			}
+			actionCell.append(actions);
+		} else {
+			const status = document.createElement('span');
+			status.className = `application-status-pill status-${request.status}`;
+			status.textContent = request.status;
+			actionCell.append(status);
+		}
+		row.append(actionCell);
+		return row;
+	}));
+}
+
+async function loadCourseRequests() {
+	courseRequestLoadStatus.textContent = 'Loading course requests';
+	const { data, error } = await supabase.rpc('get_admin_course_enrollment_requests');
+	if (error) {
+		courseRequestLoadStatus.textContent = 'Unable to load requests';
+		courseRequestsBody.innerHTML = '<tr><td class="table-empty" colspan="6"><strong>Course requests could not be loaded</strong><span>Check that migration 010 has been applied.</span></td></tr>';
+		return;
+	}
+	courseRequests = data ?? [];
+	renderCourseRequests();
+}
+
+async function reviewCourseRequest(button) {
+	button.disabled = true;
+	const decision = button.dataset.courseRequestReview;
+	const { error } = await supabase.rpc('review_course_enrollment_request', {
+		target_request_id: button.dataset.requestId,
+		decision
+	});
+	if (error) {
+		button.disabled = false;
+		showNotice(error.message || 'Course request could not be reviewed.', 'error');
+		return;
+	}
+	showNotice(decision === 'approved' ? 'Student enrolled in the course.' : 'Course request rejected.', 'success');
+	await loadCourseRequests();
+}
+
 function renderCourses() {
 	const query = courseSearch.value.trim().toLowerCase();
 	const filteredCourses = courses.filter((course) =>
@@ -168,8 +243,8 @@ function renderCourses() {
 		<td><strong>${escapeHtml(course.course_code)}</strong></td>
 		<td>${escapeHtml(course.course_title)}</td>
 		<td>${escapeHtml(course.department)}</td>
+		<td>${course.level ? `${escapeHtml(course.level)} level` : 'Not set'}</td>
 		<td>${escapeHtml(course.semester)}</td>
-		<td><button class="enroll-student-button" data-enroll-course="${escapeHtml(course.id)}" data-course-label="${escapeHtml(course.course_code)} · ${escapeHtml(course.course_title)}" type="button">Enroll student</button></td>
 	</tr>`).join('');
 }
 
@@ -230,7 +305,7 @@ async function loadUsers() {
 async function loadCourses() {
 	courseStatus.textContent = 'Loading course records';
 	const { data, error } = await supabase.from('courses')
-		.select('id, course_code, course_title, department, semester')
+		.select('id, course_code, course_title, department, level, semester')
 		.order('course_code');
 	if (error) {
 		courseStatus.textContent = 'Unable to load courses';
@@ -244,18 +319,6 @@ async function loadCourses() {
 	renderCourses();
 }
 
-function updateNewUserFields() {
-	const role = newUserRole.value;
-	const isStudent = role === 'student';
-	const isLecturer = role === 'lecturer';
-	studentMatricField.hidden = !isStudent;
-	lecturerEmailField.hidden = !isLecturer;
-	lecturerDepartmentField.hidden = !isLecturer;
-	studentMatricField.querySelector('input').required = isStudent;
-	lecturerEmailField.querySelector('input').required = isLecturer;
-	lecturerDepartmentField.querySelector('input').required = isLecturer;
-}
-
 async function createAdminUser(event) {
 	event.preventDefault();
 	const submit = userForm.querySelector('button[type="submit"]');
@@ -266,7 +329,6 @@ async function createAdminUser(event) {
 			body: {
 				role: values.role,
 				fullName: values.fullName,
-				matriculation: values.matriculation,
 				email: values.email,
 				department: values.department,
 				password: values.password
@@ -286,8 +348,7 @@ async function createAdminUser(event) {
 		if (!data?.success) throw new Error(data?.error || 'Account could not be created');
 		document.querySelector('#user-dialog').close();
 		userForm.reset();
-		updateNewUserFields();
-		showNotice(`${values.role === 'student' ? 'Student' : 'Lecturer'} account created.`, 'success');
+		showNotice('Lecturer account created.', 'success');
 		await loadUsers();
 		await loadOverviewAccountCounts();
 	} catch (error) {
@@ -297,38 +358,21 @@ async function createAdminUser(event) {
 	}
 }
 
-async function enrollStudent(event) {
-	event.preventDefault();
-	const submit = enrollmentForm.querySelector('button[type="submit"]');
-	submit.disabled = true;
-	try {
-		const values = Object.fromEntries(new FormData(enrollmentForm).entries());
-		const { error } = await supabase.rpc('enroll_student_by_matric', {
-			target_course_id: values.courseId,
-			student_matric_number: values.matric.trim().toUpperCase()
-		});
-		if (error) throw error;
-		enrollmentDialog.close();
-		enrollmentForm.reset();
-		showNotice('Student enrolled in the course.', 'success');
-		await loadCourses();
-	} catch (error) {
-		showNotice(error.message || 'Student could not be enrolled.', 'error');
-	} finally {
-		submit.disabled = false;
-	}
-}
-
 if (dashboardAuthorized) {
 	loadOverviewAccountCounts();
-	updateNewUserFields();
-	newUserRole.addEventListener('change', updateNewUserFields);
+	loadCourseRequests();
 	userForm.addEventListener('submit', createAdminUser);
+	courseRequestStatusFilter.addEventListener('change', renderCourseRequests);
+	courseRequestsBody.addEventListener('click', (event) => {
+		const button = event.target.closest('[data-course-request-review]');
+		if (button) reviewCourseRequest(button);
+	});
 	userTypeFilter.addEventListener('change', renderUsers);
 	userSearch.addEventListener('input', renderUsers);
 	statusFilter.addEventListener('change', renderApplications);
 	searchInput.addEventListener('input', renderApplications);
 	dashboard.addEventListener('click', (event) => {
+		if (event.target.closest('[data-section="course-requests"]')) loadCourseRequests();
 		if (event.target.closest('[data-open-pending-applications]')) {
 			statusFilter.value = 'pending';
 			renderApplications();
@@ -339,14 +383,6 @@ if (dashboardAuthorized) {
 		if (reviewButton) reviewApplication(reviewButton);
 	});
 	courseSearch.addEventListener('input', renderCourses);
-	courseBody.addEventListener('click', (event) => {
-		const button = event.target.closest('[data-enroll-course]');
-		if (!button) return;
-		enrollmentForm.elements.courseId.value = button.dataset.enrollCourse;
-		document.querySelector('#enrollment-course-name').textContent = button.dataset.courseLabel;
-		enrollmentDialog.showModal();
-	});
-	enrollmentForm.addEventListener('submit', enrollStudent);
 	loadApplications();
 	loadCourses();
 	loadUsers();
