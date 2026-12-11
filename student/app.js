@@ -36,6 +36,9 @@ let cameraStream = null;
 let scanTimer = null;
 let scanInProgress = false;
 let qrDetector = null;
+let jsQrDecoder = null;
+let scanCanvas = null;
+let scanContext = null;
 let attendanceHistory = [];
 let studentCourses = [];
 let availableCourses = [];
@@ -346,13 +349,73 @@ function showScanResult(type, title, message) {
 	if (!scanResultDialog.open) scanResultDialog.showModal();
 }
 
+async function ensureQrDecoder() {
+	if ('BarcodeDetector' in window) {
+		try {
+			if (!qrDetector) {
+				const supportedFormats = typeof window.BarcodeDetector.getSupportedFormats === 'function'
+					? await window.BarcodeDetector.getSupportedFormats()
+					: ['qr_code'];
+				if (supportedFormats.includes('qr_code')) {
+					qrDetector = new window.BarcodeDetector({ formats: ['qr_code'] });
+				}
+			}
+			if (qrDetector) return;
+		} catch {
+			qrDetector = null;
+		}
+	}
+
+	if (!jsQrDecoder) {
+		const { default: jsQR } = await import('https://esm.sh/jsqr@1.4.0');
+		jsQrDecoder = jsQR;
+	}
+}
+
+async function decodeVideoFrame() {
+	if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !video.videoWidth || !video.videoHeight) {
+		return null;
+	}
+
+	if (qrDetector) {
+		try {
+			const codes = await qrDetector.detect(video);
+			return codes[0]?.rawValue ?? null;
+		} catch {
+			qrDetector = null;
+			await ensureQrDecoder();
+		}
+	}
+
+	if (!jsQrDecoder) return null;
+	if (!scanCanvas) {
+		scanCanvas = document.createElement('canvas');
+		scanContext = scanCanvas.getContext('2d', { willReadFrequently: true });
+	}
+	if (!scanContext) return null;
+
+	const maxDimension = 640;
+	const scale = Math.min(1, maxDimension / Math.max(video.videoWidth, video.videoHeight));
+	const width = Math.max(1, Math.round(video.videoWidth * scale));
+	const height = Math.max(1, Math.round(video.videoHeight * scale));
+	if (scanCanvas.width !== width || scanCanvas.height !== height) {
+		scanCanvas.width = width;
+		scanCanvas.height = height;
+	}
+
+	scanContext.drawImage(video, 0, 0, width, height);
+	const imageData = scanContext.getImageData(0, 0, width, height);
+	const code = jsQrDecoder(imageData.data, width, height, { inversionAttempts: 'attemptBoth' });
+	return code?.data ?? null;
+}
+
 async function detectCode() {
 	if (!cameraStream || scanInProgress) return;
 	scanInProgress = true;
 	try {
-		const codes = await qrDetector.detect(video);
-		if (codes.length) {
-			await submitScannedCode(codes[0].rawValue);
+		const rawValue = await decodeVideoFrame();
+		if (rawValue) {
+			await submitScannedCode(rawValue);
 			return;
 		}
 	} catch {
@@ -360,7 +423,7 @@ async function detectCode() {
 	} finally {
 		scanInProgress = false;
 	}
-	if (cameraStream) scanTimer = window.setTimeout(detectCode, 350);
+	if (cameraStream) scanTimer = window.setTimeout(detectCode, 280);
 }
 
 async function submitScannedCode(rawValue) {
@@ -416,33 +479,47 @@ async function submitScannedCode(rawValue) {
 }
 
 async function startCamera() {
-	if (!('BarcodeDetector' in window)) {
-		scannerStatus.textContent = 'QR scanning is not supported by this browser. Try a recent version of Chrome or Edge.';
+	if (!navigator.mediaDevices?.getUserMedia) {
+		scannerStatus.textContent = 'Camera access is not available here. Open this site in Safari or Chrome over HTTPS (not an in-app browser).';
 		return;
 	}
-	if (!navigator.mediaDevices?.getUserMedia) {
-		scannerStatus.textContent = 'Camera access is not available here. Open this site on localhost or a secure connection.';
+
+	scannerStatus.textContent = 'Starting camera…';
+	try {
+		await ensureQrDecoder();
+	} catch {
+		scannerStatus.textContent = 'Unable to load the QR scanner. Check your internet connection and try again.';
 		return;
 	}
 
 	try {
-		qrDetector = new window.BarcodeDetector({ formats: ['qr_code'] });
 		cameraStream = await navigator.mediaDevices.getUserMedia({
 			audio: false,
 			video: { facingMode: { ideal: 'environment' } }
 		});
-		video.srcObject = cameraStream;
+		video.playsInline = true;
+		video.muted = true;
 		video.hidden = false;
 		cameraEmpty.hidden = true;
+		video.srcObject = cameraStream;
 		await video.play();
 		scannerIndicator.textContent = 'Camera on';
 		scannerStatus.textContent = 'Camera is ready. Hold the QR code inside the frame.';
 		startButton.hidden = true;
 		stopButton.hidden = false;
 		detectCode();
-	} catch {
+	} catch (error) {
 		stopCamera();
-		scannerStatus.textContent = 'Camera access was blocked or unavailable. Check your browser permission and try again.';
+		const errorName = error?.name ?? '';
+		if (errorName === 'NotAllowedError' || errorName === 'PermissionDeniedError') {
+			scannerStatus.textContent = 'Camera permission was denied. Allow camera access in your browser settings and try again.';
+		} else if (errorName === 'NotFoundError' || errorName === 'DevicesNotFoundError') {
+			scannerStatus.textContent = 'No camera was found on this device.';
+		} else if (errorName === 'NotReadableError' || errorName === 'TrackStartError') {
+			scannerStatus.textContent = 'Camera is in use by another app. Close it and try again.';
+		} else {
+			scannerStatus.textContent = 'Camera access was blocked or unavailable. Check your browser permission and try again.';
+		}
 	}
 }
 

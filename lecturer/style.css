@@ -71,6 +71,17 @@ button.metric:focus-visible { outline: 2px solid var(--green); outline-offset: 2
 .check-row span strong, .check-row span small { display: block; }
 .check-row span strong { margin-bottom: 5px; font-size: 12px; }
 .check-row span small { color: var(--muted); font-size: 11px; font-weight: 400; line-height: 1.5; }
+.app-dialog .schedule-field { display: grid; gap: 7px; }
+.app-dialog .schedule-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.app-dialog .schedule-label { display: inline-block; margin: 0; color: #35423e; font-size: 13px; font-weight: 600; cursor: pointer; }
+.app-dialog .switch-control { display: inline-flex; align-items: center; gap: 8px; margin: 0; cursor: pointer; }
+.app-dialog .switch-state { min-width: 22px; text-align: right; color: var(--muted); font-size: 12px; font-weight: 600; }
+.app-dialog .switch-state.is-on { color: var(--green-dark); }
+.app-dialog .switch-control input[type="checkbox"] { position: relative; width: 44px; min-width: 44px; height: 24px; min-height: 24px; flex: 0 0 44px; margin: 0; padding: 0; appearance: none; -webkit-appearance: none; border: 1px solid var(--line-strong); border-radius: 999px; background: #d5dfdc; cursor: pointer; transition: background-color .16s ease, border-color .16s ease; }
+.app-dialog .switch-control input[type="checkbox"]::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: white; box-shadow: 0 1px 2px rgba(20, 40, 30, .2); transition: transform .16s ease; }
+.app-dialog .switch-control input[type="checkbox"]:checked { border-color: var(--green); background: var(--green); }
+.app-dialog .switch-control input[type="checkbox"]:checked::after { transform: translateX(20px); }
+.app-dialog .switch-control input[type="checkbox"]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
 @media (max-width: 900px) {
     .lecturer-action-grid { grid-template-columns: 1fr; }

@@ -3,6 +3,11 @@ import QRCode from 'https://esm.sh/qrcode@1.5.4';
 export function initializeAttendanceDashboard({ supabase, getCourses, showNotice, onOverviewChange = () => {} }) {
     const dashboard = document.querySelector('[data-dashboard-role="lecturer"]');
     const sessionForm = document.querySelector('#lecturer-session-form');
+    const scheduleToggle = document.querySelector('#session-schedule-toggle');
+    const scheduleStateLabel = document.querySelector('#session-schedule-state');
+    const sessionStartInput = document.querySelector('#session-start-at');
+    const sessionSubmitButton = document.querySelector('#session-submit-button');
+    const sessionFormHint = document.querySelector('#session-form-hint');
     const sessionCourseChoice = document.querySelector('#session-course-choice');
     const sessionCourseFilter = document.querySelector('#session-course-filter');
     const sessionStatusFilter = document.querySelector('#session-status-filter');
@@ -35,6 +40,31 @@ export function initializeAttendanceDashboard({ supabase, getCourses, showNotice
             dateStyle: 'medium',
             timeStyle: 'short'
         }).format(new Date(value));
+    }
+
+    function toLocalDateTimeValue(date) {
+        const offsetMs = date.getTimezoneOffset() * 60_000;
+        return new Date(date.getTime() - offsetMs).toISOString().slice(0, 16);
+    }
+
+    function syncScheduleField() {
+        const isScheduled = scheduleToggle.checked;
+        sessionStartInput.hidden = !isScheduled;
+        sessionStartInput.disabled = !isScheduled;
+        sessionStartInput.required = isScheduled;
+        scheduleStateLabel.textContent = isScheduled ? 'On' : 'Off';
+        scheduleStateLabel.classList.toggle('is-on', isScheduled);
+        if (isScheduled) {
+            sessionStartInput.min = toLocalDateTimeValue(new Date());
+        } else {
+            sessionStartInput.value = '';
+        }
+        sessionSubmitButton.innerHTML = isScheduled
+            ? 'Schedule attendance session <span aria-hidden="true">→</span>'
+            : 'Start attendance session <span aria-hidden="true">→</span>';
+        sessionFormHint.textContent = isScheduled
+            ? 'A scheduled QR code becomes scannable at the selected start time.'
+            : 'The QR code goes live immediately when you start the session.';
     }
 
     function getSessionState(session) {
@@ -328,9 +358,10 @@ export function initializeAttendanceDashboard({ supabase, getCourses, showNotice
             if (!Number.isInteger(expiryMinutes) || expiryMinutes < 1 || expiryMinutes > 120) {
                 throw new Error('Choose a session length between 1 and 120 minutes.');
             }
-            const scheduleDate = values.startAt ? new Date(values.startAt) : null;
-            if (values.startAt && (Number.isNaN(scheduleDate.getTime()) || scheduleDate.getTime() <= Date.now())) {
-                throw new Error('Choose a future start time or leave it empty to start now.');
+            const isScheduled = scheduleToggle.checked;
+            const scheduleDate = isScheduled && values.startAt ? new Date(values.startAt) : null;
+            if (isScheduled && (!scheduleDate || Number.isNaN(scheduleDate.getTime()) || scheduleDate.getTime() <= Date.now())) {
+                throw new Error('Choose a future start time or turn off scheduling to start now.');
             }
             const { data, error } = await supabase.rpc('schedule_attendance_session', {
                 target_course_id: values.courseId,
@@ -341,6 +372,7 @@ export function initializeAttendanceDashboard({ supabase, getCourses, showNotice
             if (error) throw error;
             const created = Array.isArray(data) ? data[0] : data;
             sessionForm.reset();
+            syncScheduleField();
             document.querySelector('#session-dialog').close();
             showNotice(scheduleDate ? `Attendance session scheduled for ${formatDate(scheduleDate)}.` : 'Attendance session started.', 'success');
             await loadSessions();
@@ -368,6 +400,7 @@ export function initializeAttendanceDashboard({ supabase, getCourses, showNotice
         const session = sessions.find((item) => item.id === qrButton.dataset.viewRecentQr);
         if (session && getSessionState(session) === 'active') showQr(session);
     });
+    scheduleToggle.addEventListener('change', syncScheduleField);
     sessionCourseFilter.addEventListener('change', renderSessions);
     sessionStatusFilter.addEventListener('change', renderSessions);
     verificationSession.addEventListener('change', () => {
@@ -385,9 +418,11 @@ export function initializeAttendanceDashboard({ supabase, getCourses, showNotice
         if (button) reviewRecord(button);
     });
     dashboard.addEventListener('click', (event) => {
+        if (event.target.closest('[data-open-dialog="session-dialog"]')) syncScheduleField();
         if (event.target.closest('[data-overview-action="pending"]')) openPendingVerification();
     });
 
+    syncScheduleField();
     fillCourseChoices();
     loadSessions();
     countdownTimer = window.setInterval(renderSessions, 1000);

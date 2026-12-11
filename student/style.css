@@ -52,14 +52,13 @@
 .backend-notice { margin-top: 22px; padding: 12px; border-left: 3px solid #d2a33d; background: #fff8e9; }
 .backend-notice strong { color: #805a10; font-size: 12px; }
 .backend-notice p { margin: 5px 0 0; color: #6e6552; font-size: 11px; line-height: 1.5; }
-.student-page-heading > .secondary-button { min-width: 125px; }
-.student-page-heading > .secondary-button:disabled { cursor: not-allowed; opacity: .6; }
 
 @media (max-width: 760px) {
+    .side-nav { padding: 6px 12px; gap: 4px; }
+    .nav-link { min-height: 40px; padding: 7px 10px; }
     .student-page-heading { align-items: flex-start; flex-direction: column; }
     .student-page-heading h1 { font-size: 29px; }
-    .student-page-heading > .primary-button,
-    .student-page-heading > .secondary-button { width: 100%; }
+    .student-page-heading > .primary-button { width: 100%; }
     .student-toolbar { align-items: stretch; flex-direction: column; }
     .student-toolbar label, .history-toolbar label { min-width: 0; }
     .academic-profile-form label { min-width: 0; }
@@ -76,6 +75,8 @@
 }
 
 @media (max-width: 560px) {
+    .side-nav { padding: 4px 8px; gap: 2px; }
+    .nav-link { min-height: 36px; padding: 6px 8px; font-size: 12px; }
     .student-page-heading h1 { font-size: 26px; line-height: 1.12; }
     .student-page-heading .page-lede { font-size: 12px; line-height: 1.55; }
     .student-toolbar { margin: 18px 0 12px; }
@@ -85,4 +86,9 @@
     .camera-stage, .camera-stage video { height: 260px; }
     .corner-top-left, .corner-bottom-left { left: 18%; }
     .corner-top-right, .corner-bottom-right { right: 18%; }
+}
+
+@media (max-width: 400px) {
+    .side-nav { padding: 4px 6px; gap: 2px; }
+    .nav-link { padding: 6px 6px; font-size: 11.5px; }
 }

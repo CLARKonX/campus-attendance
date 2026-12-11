@@ -98,9 +98,15 @@
                 <div class="dialog-heading"><div><p class="eyebrow">ATTENDANCE SETUP</p><h2>Create a session</h2></div><button class="icon-button" type="button" aria-label="Close" data-close-dialog>×</button></div>
                 <label>Course<select id="session-course-choice" name="courseId" required><option value="">Choose one of your courses</option></select></label>
                 <label>Session length<select name="expiry" required><option value="5">5 minutes</option><option value="10" selected>10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option></select></label>
-                <label>Start time<input name="startAt" type="datetime-local"></label>
-                <button class="primary-button" type="submit">Start attendance session <span aria-hidden="true">→</span></button>
-                <p class="form-hint">Leave start time empty to go live now. A scheduled QR code becomes scannable at the selected time.</p>
+                <div class="schedule-field">
+                    <div class="schedule-header">
+                        <label class="schedule-label" for="session-schedule-toggle">Start time</label>
+                        <label class="switch-control" for="session-schedule-toggle"><span class="switch-state" id="session-schedule-state">Off</span><input id="session-schedule-toggle" name="scheduleLater" type="checkbox" role="switch" aria-label="Schedule start time"></label>
+                    </div>
+                    <input id="session-start-at" name="startAt" type="datetime-local" hidden disabled>
+                </div>
+                <button class="primary-button" id="session-submit-button" type="submit">Start attendance session <span aria-hidden="true">→</span></button>
+                <p class="form-hint" id="session-form-hint">The QR code goes live immediately when you start the session.</p>
             </form>
         </dialog>
         <dialog class="app-dialog qr-dialog" id="session-qr-dialog">
