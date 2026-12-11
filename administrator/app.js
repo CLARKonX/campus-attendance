@@ -5,13 +5,16 @@ const dashboardAuthorized = await initializeDashboard('administrator');
 const dashboard = document.querySelector('[data-dashboard-role="administrator"]');
 const applicationsBody = document.querySelector('#applications-body');
 const overviewApplicationsBody = document.querySelector('#overview-applications-body');
+const overviewCourseRequestsBody = document.querySelector('#overview-course-requests-body');
 const overviewStudentCount = document.querySelector('#overview-student-count');
 const overviewLecturerCount = document.querySelector('#overview-lecturer-count');
 const overviewPendingAppCount = document.querySelector('#overview-pending-app-count');
+const overviewPendingCourseRequestCount = document.querySelector('#overview-pending-course-request-count');
 const statusFilter = document.querySelector('#application-status');
 const searchInput = document.querySelector('#application-search');
 const loadStatus = document.querySelector('#application-load-status');
 const pendingCount = document.querySelector('#pending-app-count');
+const pendingCourseRequestCount = document.querySelector('#pending-course-request-count');
 const notice = document.querySelector('#notice');
 const courseBody = document.querySelector('#admin-courses-body');
 const courseStatus = document.querySelector('#admin-course-status');
@@ -200,16 +203,42 @@ function renderCourseRequests() {
 	}));
 }
 
+function renderOverviewCourseRequests() {
+	const pendingRequests = courseRequests.filter((request) => request.status === 'pending').slice(0, 5);
+	if (!pendingRequests.length) {
+		overviewCourseRequestsBody.innerHTML = '<tr><td class="table-empty" colspan="5"><strong>No pending course requests</strong><span>New student course requests will appear here.</span></td></tr>';
+		return;
+	}
+
+	overviewCourseRequestsBody.innerHTML = pendingRequests.map((request) => {
+		const requestedAt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(request.requested_at));
+		return `<tr>
+			<td><strong>${escapeHtml(request.student_name)}</strong><span class="applicant-email">${escapeHtml(request.matric_number)}</span></td>
+			<td>${escapeHtml(request.department)} · ${escapeHtml(request.level)} level</td>
+			<td>${escapeHtml(request.course_code)} · ${escapeHtml(request.course_title)}</td>
+			<td>${escapeHtml(requestedAt)}</td>
+			<td><button class="enroll-student-button" data-open-pending-course-requests data-section="course-requests" type="button">Review</button></td>
+		</tr>`;
+	}).join('');
+}
+
 async function loadCourseRequests() {
 	courseRequestLoadStatus.textContent = 'Loading course requests';
 	const { data, error } = await supabase.rpc('get_admin_course_enrollment_requests');
 	if (error) {
 		courseRequestLoadStatus.textContent = 'Unable to load requests';
+		pendingCourseRequestCount.textContent = '--';
+		overviewPendingCourseRequestCount.textContent = '--';
 		courseRequestsBody.innerHTML = '<tr><td class="table-empty" colspan="6"><strong>Course requests could not be loaded</strong><span>Check that migration 010 has been applied.</span></td></tr>';
+		overviewCourseRequestsBody.innerHTML = '<tr><td class="table-empty" colspan="5"><strong>Course requests could not be loaded</strong><span>Check that migration 010 has been applied.</span></td></tr>';
 		return;
 	}
 	courseRequests = data ?? [];
+	const pendingTotal = courseRequests.filter((request) => request.status === 'pending').length;
+	pendingCourseRequestCount.textContent = String(pendingTotal);
+	overviewPendingCourseRequestCount.textContent = String(pendingTotal);
 	renderCourseRequests();
+	renderOverviewCourseRequests();
 }
 
 async function reviewCourseRequest(button) {
@@ -376,6 +405,10 @@ if (dashboardAuthorized) {
 		if (event.target.closest('[data-open-pending-applications]')) {
 			statusFilter.value = 'pending';
 			renderApplications();
+		}
+		if (event.target.closest('[data-open-pending-course-requests]')) {
+			courseRequestStatusFilter.value = 'pending';
+			renderCourseRequests();
 		}
 	});
 	applicationsBody.addEventListener('click', (event) => {

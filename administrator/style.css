@@ -5,6 +5,7 @@
 .admin-page-heading h1 { margin-bottom: 7px; font-size: 34px; }
 .admin-page-heading .page-lede { max-width: 620px; margin: 0; color: var(--muted); font-size: 13px; }
 .admin-action-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 28px 0; }
+.metric-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 button.metric { width: 100%; color: var(--ink); text-align: left; font: inherit; cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
 button.metric:hover { border-color: var(--line-strong); background: #f8fcfb; }
 button.metric:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
@@ -46,6 +47,7 @@ button.metric:focus-visible { outline: 2px solid var(--green); outline-offset: 2
 .admin-footnote { margin: 13px 0; color: var(--muted); font-size: 11px; }
 
 @media (max-width: 900px) {
+    .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .admin-action-grid { grid-template-columns: 1fr; }
     .action-tile { min-height: 72px; }
 }
@@ -59,6 +61,7 @@ button.metric:focus-visible { outline: 2px solid var(--green); outline-offset: 2
 }
 
 @media (max-width: 560px) {
+    .metric-grid { grid-template-columns: 1fr; }
     .admin-page-heading h1 { font-size: 26px; line-height: 1.12; }
     .admin-page-heading > .primary-button { width: 100%; }
     .admin-toolbar input,
