@@ -63,7 +63,7 @@ export function initializeAttendanceDashboard({ supabase, getCourses, showNotice
             ? 'Schedule attendance session <span aria-hidden="true">→</span>'
             : 'Start attendance session <span aria-hidden="true">→</span>';
         sessionFormHint.textContent = isScheduled
-            ? 'A scheduled QR code becomes scannable at the selected start time.'
+            ? 'A scheduled QR code becomes scannable at the selected time.'
             : 'The QR code goes live immediately when you start the session.';
     }
 
